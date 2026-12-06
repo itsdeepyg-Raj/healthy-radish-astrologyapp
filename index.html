@@ -37,7 +37,10 @@
           <span class="brand-eyebrow">Astrologer Mode Active</span>
           <h3 style="margin:2px 0;">Active & New Visitors (Click to Reply)</h3>
         </div>
-        <button id="astroLogoutBtn" class="btn-secondary">Exit Astrologer Mode</button>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button id="openRequestPayBtn" class="btn-gold">Ask Client for Payment</button>
+          <button id="astroLogoutBtn" class="btn-secondary">Exit Admin</button>
+        </div>
       </div>
       <div id="activeRoomsList" style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
         <span class="muted-text">Waiting for visitors...</span>
@@ -67,10 +70,19 @@
           </div>
         </div>
 
+        <!-- IMAGE ATTACHMENT PREVIEW STRIP -->
+        <div id="imagePreviewBar" class="hidden" style="display:flex; align-items:center; justify-content:space-between; background:rgba(212,175,55,0.12); padding:8px 12px; border-radius:10px; margin-top:8px;">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <img id="imagePreviewThumb" src="" alt="Preview" style="height:44px; width:44px; object-fit:cover; border-radius:6px; border:1px solid var(--gold);" />
+            <span style="font-size:0.84rem; color:var(--gold-light);">Image attached & ready to send</span>
+          </div>
+          <button type="button" id="removeAttachedImgBtn" class="btn-secondary" style="padding:4px 10px;">&times;</button>
+        </div>
+
         <form id="chatForm" class="chat-input-bar">
           <input type="text" id="clientName" placeholder="Your Name" required class="name-input" />
-          <input type="text" id="chatInput" placeholder="Type your message..." required class="msg-input" />
-          <label class="btn-secondary" style="cursor:pointer; display:flex; align-items:center;" title="Attach Natal Chart Image">
+          <input type="text" id="chatInput" placeholder="Type your message or attach a chart..." class="msg-input" />
+          <label class="btn-secondary" style="cursor:pointer; display:flex; align-items:center;" title="Attach Image / Natal Chart">
             📷
             <input type="file" id="chartImageInput" accept="image/*" class="hidden" />
           </label>
@@ -212,7 +224,25 @@
     </div>
   </div>
 
-  <!-- MOBILE PAYMENT & WEB3FORMS ALERT MODAL -->
+  <!-- ASTROLOGER: ASK CLIENT FOR PAYMENT MODAL -->
+  <div id="requestPaymentModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <button type="button" id="closeReqPayBtn" class="modal-close" aria-label="Close">&times;</button>
+      <span class="brand-eyebrow">Astrologer Billing Tool</span>
+      <h3>Ask Client for Payment</h3>
+      <p class="muted-text">Sends a clickable payment card (UPI, Payhip & PayPal) directly into the active client chat.</p>
+
+      <form id="sendPaymentRequestForm" class="booking-form">
+        <input type="text" id="reqAmountInput" placeholder="Fee Amount (e.g., ₹999 / $25 USD)" required />
+        <input type="text" id="reqServiceInput" placeholder="Session Type (e.g., Detailed Love & Dasha Reading)" required />
+        <input type="url" id="reqPayhipInput" value="https://payhip.com/b/fmhKj" placeholder="Payhip Link (optional)" />
+        <input type="text" id="reqPaypalInput" placeholder="PayPal Email or PayPal.Me Link (optional)" />
+        <button type="submit" class="btn-gold">Send Payment Request in Chat</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- CLIENT MOBILE PAYMENT & WEB3FORMS ALERT MODAL -->
   <div id="paymentModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-card">
       <button type="button" id="closeModalBtn" class="modal-close" aria-label="Close">&times;</button>
@@ -228,6 +258,11 @@
         <button type="button" id="copyUpiBtn" class="btn-secondary">Copy UPI</button>
       </div>
 
+      <div style="display:flex; gap:8px; margin-bottom:14px;">
+        <a id="modalPayhipLink" href="https://payhip.com/b/fmhKj" target="_blank" rel="noopener" class="btn-secondary" style="flex:1; text-align:center; text-decoration:none;">Pay via Payhip</a>
+        <a id="modalPaypalLink" href="https://www.paypal.com" target="_blank" rel="noopener" class="btn-secondary hidden" style="flex:1; text-align:center; text-decoration:none;">Pay via PayPal</a>
+      </div>
+
       <form id="bookingAlertForm" class="booking-form">
         <input type="hidden" name="access_key" value="05318c3a-5a8a-4f5d-b259-a244665acaf8" />
         <input type="hidden" name="subject" value="Paid Consultation Confirmation - Nikita Live Desk" />
@@ -235,7 +270,7 @@
 
         <input type="text" name="name" placeholder="Full Name" required />
         <input type="email" name="email" placeholder="Your Email / WhatsApp Number" required />
-        <input type="text" name="transaction_ref" placeholder="UPI Transaction ID / Payment Note" required />
+        <input type="text" name="transaction_ref" placeholder="UPI / Payhip / PayPal Transaction ID" required />
         <button type="submit" class="btn-gold">Confirm Payment & Start Session</button>
       </form>
       <p id="bookingStatus" class="status-msg"></p>
@@ -253,6 +288,8 @@
 
     const WEB3FORMS_KEY = "05318c3a-5a8a-4f5d-b259-a244665acaf8";
     const ASTROLOGER_PASSCODE = "nikita2026";
+    const DEFAULT_UPI_ID = "9833801919@mbkns";
+    const DEFAULT_PAYHIP_URL = "https://payhip.com/b/fmhKj";
 
     const firebaseConfig = {
       apiKey: "AIzaSyC_hOZw707G-PdrK0A1aFqspyJu50LdTe4",
@@ -304,6 +341,8 @@
     const astroLoginModal = document.getElementById("astroLoginModal");
     const astrologerAdminBar = document.getElementById("astrologerAdminBar");
     const visitorJoinBar = document.getElementById("visitorJoinBar");
+    const openPayHeaderBtn = document.getElementById("openPayHeaderBtn");
+    const openPayChatBtn = document.getElementById("openPayChatBtn");
 
     function updateAstrologerUI() {
       if (isAstrologer) {
@@ -311,11 +350,15 @@
         visitorJoinBar.classList.add("hidden");
         document.getElementById("astroLoginToggleBtn").textContent = "Astrologer Online ✓";
         document.getElementById("clientName").value = "Nikita (Astrologer)";
+        openPayHeaderBtn.textContent = "Ask for Payment";
+        openPayChatBtn.textContent = "Ask for Payment";
         listenToAllRooms();
       } else {
         astrologerAdminBar.classList.add("hidden");
         visitorJoinBar.classList.remove("hidden");
         document.getElementById("astroLoginToggleBtn").textContent = "Astrologer Login";
+        openPayHeaderBtn.textContent = "Book Paid Session";
+        openPayChatBtn.textContent = "Unlock Full Reading (Pay)";
         if (unsubscribeRooms) {
           unsubscribeRooms();
           unsubscribeRooms = null;
@@ -382,7 +425,54 @@
       });
     }
 
-    // Payment Modal
+    // Astrologer "Ask Client for Payment" Modal & In-Chat Card Sender
+    const requestPaymentModal = document.getElementById("requestPaymentModal");
+    function handlePayButtonClick() {
+      if (isAstrologer) {
+        requestPaymentModal.classList.remove("hidden");
+      } else {
+        openConsultationModal();
+      }
+    }
+
+    document.getElementById("openRequestPayBtn").addEventListener("click", () => requestPaymentModal.classList.remove("hidden"));
+    document.getElementById("closeReqPayBtn").addEventListener("click", () => requestPaymentModal.classList.add("hidden"));
+    openPayHeaderBtn.addEventListener("click", handlePayButtonClick);
+    openPayChatBtn.addEventListener("click", handlePayButtonClick);
+    document.getElementById("openPayAboutBtn").addEventListener("click", () => openConsultationModal());
+
+    document.getElementById("sendPaymentRequestForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const amount = document.getElementById("reqAmountInput").value.trim();
+      const service = document.getElementById("reqServiceInput").value.trim();
+      const payhipUrl = document.getElementById("reqPayhipInput").value.trim() || DEFAULT_PAYHIP_URL;
+      const paypalInput = document.getElementById("reqPaypalInput").value.trim();
+
+      await setDoc(doc(db, "consultations", activeRoomId), {
+        lastMessage: `Payment requested: ${amount}`,
+        status: "Payment Requested",
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+
+      await addDoc(collection(db, "consultations", activeRoomId, "messages"), {
+        name: "Nikita (Astrologer)",
+        text: `Payment Request (${amount}): ${service}`,
+        sender: "astrologer",
+        paymentRequest: {
+          amount,
+          service,
+          upiId: DEFAULT_UPI_ID,
+          payhipUrl,
+          paypalInfo: paypalInput || null
+        },
+        createdAt: serverTimestamp()
+      });
+
+      requestPaymentModal.classList.add("hidden");
+      switchTab("chatTab");
+    });
+
+    // Client Payment Modal
     const paymentModal = document.getElementById("paymentModal");
     const bookingMetaField = document.getElementById("bookingMetaField");
     const modalContextNote = document.getElementById("modalContextNote");
@@ -393,16 +483,24 @@
         : context.chartSummary || "Detailed Astrology & Tarot Consultation";
       bookingMetaField.value = summary;
       modalContextNote.textContent = summary;
+
+      if (context.payhipUrl) {
+        document.getElementById("modalPayhipLink").href = context.payhipUrl;
+      }
+      if (context.paypalInfo) {
+        const ppLink = document.getElementById("modalPaypalLink");
+        ppLink.classList.remove("hidden");
+        ppLink.href = context.paypalInfo.startsWith("http")
+          ? context.paypalInfo
+          : `https://www.paypal.com/paypalme/${context.paypalInfo}`;
+      }
       paymentModal.classList.remove("hidden");
     }
 
-    document.getElementById("openPayHeaderBtn").addEventListener("click", () => openConsultationModal());
-    document.getElementById("openPayChatBtn").addEventListener("click", () => openConsultationModal());
-    document.getElementById("openPayAboutBtn").addEventListener("click", () => openConsultationModal());
     document.getElementById("closeModalBtn").addEventListener("click", () => paymentModal.classList.add("hidden"));
 
     document.getElementById("copyUpiBtn").addEventListener("click", () => {
-      navigator.clipboard.writeText("9833801919@mbkns");
+      navigator.clipboard.writeText(DEFAULT_UPI_ID);
       document.getElementById("copyUpiBtn").textContent = "Copied!";
       setTimeout(() => (document.getElementById("copyUpiBtn").textContent = "Copy UPI"), 2000);
     });
@@ -426,7 +524,7 @@
       }
     });
 
-    // City Geocoding + Exact Timezone UTC Offset (Open-Meteo)
+    // City Geocoding + Exact Timezone UTC Offset
     async function resolveCityData(city) {
       const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1`);
       const data = await res.json();
@@ -539,7 +637,7 @@
       drawModernTarotCard("tarotResultContainer", (bookingData) => openConsultationModal(bookingData));
     });
 
-    // Live Consultation Chat + New User Entry Registration + Web3Forms Alert
+    // Live Consultation Chat Rendering (Messages + Images + Payment Request Cards)
     const chatFeed = document.getElementById("chatMessages");
 
     function subscribeToRoom(roomId) {
@@ -556,14 +654,55 @@
             const m = docSnap.data();
             const div = document.createElement("div");
             div.className = `msg ${m.sender === "astrologer" ? "msg-astro" : "msg-client"}`;
-            div.textContent = `${m.name}: ${m.text}`;
-            if (m.imageData) {
-              const img = document.createElement("img");
-              img.src = m.imageData;
-              img.style.maxWidth = "100%";
-              img.style.borderRadius = "8px";
-              img.style.marginTop = "6px";
-              div.appendChild(img);
+
+            if (m.paymentRequest) {
+              const pr = m.paymentRequest;
+              div.innerHTML = `
+                <div style="border:1px solid var(--gold); border-radius:10px; padding:12px; background:rgba(212,175,55,0.08);">
+                  <span class="brand-eyebrow">Consultation Payment Request</span>
+                  <strong style="display:block; font-size:1.05rem; color:var(--gold-light); margin:4px 0;">${pr.service} — ${pr.amount}</strong>
+                  <p style="margin:6px 0; font-size:0.86rem;"><strong>UPI ID:</strong> <code>${pr.upiId}</code></p>
+                  <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">
+                    <button type="button" class="btn-secondary copy-pr-upi" data-upi="${pr.upiId}" style="padding:6px 10px; font-size:0.8rem;">Copy UPI</button>
+                    <a href="${pr.payhipUrl}" target="_blank" rel="noopener" class="btn-secondary" style="padding:6px 10px; font-size:0.8rem; text-decoration:none;">Pay via Payhip</a>
+                    ${pr.paypalInfo ? `<span style="font-size:0.8rem; color:var(--gold-light); align-self:center;">PayPal: ${pr.paypalInfo}</span>` : ""}
+                    <button type="button" class="btn-gold confirm-pr-btn" style="padding:6px 12px; font-size:0.8rem;">Submit Payment Proof</button>
+                  </div>
+                </div>
+              `;
+              div.querySelector(".copy-pr-upi")?.addEventListener("click", (ev) => {
+                navigator.clipboard.writeText(pr.upiId);
+                ev.target.textContent = "UPI Copied!";
+              });
+              div.querySelector(".confirm-pr-btn")?.addEventListener("click", () => {
+                openConsultationModal({
+                  chartSummary: `${pr.service} (${pr.amount})`,
+                  payhipUrl: pr.payhipUrl,
+                  paypalInfo: pr.paypalInfo
+                });
+              });
+            } else {
+              if (m.text) {
+                const textP = document.createElement("div");
+                textP.textContent = `${m.name}: ${m.text}`;
+                div.appendChild(textP);
+              } else {
+                const nameTag = document.createElement("div");
+                nameTag.textContent = `${m.name}:`;
+                div.appendChild(nameTag);
+              }
+
+              if (m.imageData) {
+                const img = document.createElement("img");
+                img.src = m.imageData;
+                img.alt = "Attached Chart";
+                img.style.maxWidth = "260px";
+                img.style.width = "100%";
+                img.style.borderRadius = "8px";
+                img.style.marginTop = "6px";
+                img.style.display = "block";
+                div.appendChild(img);
+              }
             }
             chatFeed.appendChild(div);
           });
@@ -601,7 +740,6 @@
       }
     }
 
-    // Immediate Visitor Login / Join Session Handler
     visitorJoinBar.addEventListener("submit", async (e) => {
       e.preventDefault();
       const vName = document.getElementById("visitorJoinName").value.trim();
@@ -628,12 +766,49 @@
       document.getElementById("chatInput").focus();
     });
 
+    // Compress & Preview Attached Images (Prevents >1MB Firestore Rejection)
     let pendingImageData = null;
-    document.getElementById("chartImageInput").addEventListener("change", (e) => {
+    const imagePreviewBar = document.getElementById("imagePreviewBar");
+    const imagePreviewThumb = document.getElementById("imagePreviewThumb");
+    const chartImageInput = document.getElementById("chartImageInput");
+
+    function clearImageAttachment() {
+      pendingImageData = null;
+      chartImageInput.value = "";
+      imagePreviewBar.classList.add("hidden");
+    }
+
+    document.getElementById("removeAttachedImgBtn").addEventListener("click", clearImageAttachment);
+
+    chartImageInput.addEventListener("change", (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = () => { pendingImageData = reader.result; };
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 900;
+          let { width, height } = img;
+          if (width > maxDim || height > maxDim) {
+            if (width > height) {
+              height = Math.round((height * maxDim) / width);
+              width = maxDim;
+            } else {
+              width = Math.round((width * maxDim) / height);
+              height = maxDim;
+            }
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, width, height);
+          pendingImageData = canvas.toDataURL("image/jpeg", 0.78);
+          imagePreviewThumb.src = pendingImageData;
+          imagePreviewBar.classList.remove("hidden");
+        };
+        img.src = ev.target.result;
+      };
       reader.readAsDataURL(file);
     });
 
@@ -642,14 +817,14 @@
       const name = document.getElementById("clientName").value.trim() || (isAstrologer ? "Nikita (Astrologer)" : "Client");
       const text = document.getElementById("chatInput").value.trim();
       if (!text && !pendingImageData) return;
+
       document.getElementById("chatInput").value = "";
       const imgPayload = pendingImageData;
-      pendingImageData = null;
+      clearImageAttachment();
 
       try {
-        // Build room metadata cleanly without any undefined fields
         const roomUpdate = {
-          lastMessage: text || "Chart image",
+          lastMessage: text || "Chart image attached",
           status: isAstrologer ? "Astrologer Replied" : "Active",
           updatedAt: serverTimestamp()
         };
