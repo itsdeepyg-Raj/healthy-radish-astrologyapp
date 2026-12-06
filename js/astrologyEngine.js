@@ -50,10 +50,11 @@ const RASHMI_CONFIG = {
 
 const norm360 = (deg) => ((deg % 360) + 360) % 360;
 
+// Accurate Chitrapaksha (Lahiri) Ayanamsa (23.853° at J2000.0 + precession)
 function getLahiriAyanamsa(date) {
   const jd = (date.getTime() / 86400000) + 2440587.5;
   const t = (jd - 2451545.0) / 36525.0;
-  return 23.8570923 + (1.396971278 * t) + (0.0003088 * t * t);
+  return 23.8530556 + (1.396971278 * t) + (0.0003088 * t * t);
 }
 
 function getNakshatraDetails(siderealDeg) {
@@ -79,21 +80,29 @@ function getNavamsaDetails(siderealDeg) {
   };
 }
 
+// Verified Eastern Horizon Ascendant (Lagna) & Midheaven (MC)
 function getAngles(date, lat, lon) {
-  const gmst = Astronomy.SiderealTime(date);
-  const lst = norm360(gmst * 15 + lon);
+  const gmstHours = Astronomy.SiderealTime(date);
+  const ramcDeg = norm360(gmstHours * 15 + lon);
   const rad = Math.PI / 180;
   const eps = 23.4392911 * rad;
-  const lstRad = lst * rad;
-  const latRad = lat * rad;
+  const ramc = ramcDeg * rad;
+  const phi = lat * rad;
 
-  const mc = norm360(Math.atan2(Math.sin(lstRad), Math.cos(lstRad) * Math.cos(eps)) / rad);
-  const asc = norm360(
-    Math.atan2(
-      Math.cos(lstRad),
-      -(Math.sin(lstRad) * Math.cos(eps) + Math.tan(latRad) * Math.sin(eps))
-    ) / rad
-  );
+  // Midheaven (MC)
+  let mc = Math.atan2(Math.sin(ramc), Math.cos(ramc) * Math.cos(eps)) / rad;
+  mc = norm360(mc);
+
+  // Ascendant (Eastern Horizon intersection with Ecliptic)
+  const y = Math.cos(ramc);
+  const x = -(Math.sin(ramc) * Math.cos(eps) + Math.tan(phi) * Math.sin(eps));
+  let asc = norm360(Math.atan2(y, x) / rad);
+
+  // Ensure Ascendant is in the eastern hemisphere (90° ahead of MC in zodiacal order)
+  if (norm360(asc - mc) > 180) {
+    asc = norm360(asc + 180);
+  }
+
   return { ascTropical: asc, mcTropical: mc };
 }
 
@@ -199,6 +208,14 @@ function detectRajaYogas(planets, ascSignIndex) {
   return yogas.length ? yogas : ["No major classical Raja Yoga formed—personalized Dasha & transit activation applies."];
 }
 
+function getTropicalLongitude(body, date) {
+  if (body === "Moon") {
+    return Astronomy.EclipticGeoMoon(date).lon;
+  }
+  const vec = Astronomy.GeoVector(body, date, true);
+  return Astronomy.Ecliptic(vec).elon;
+}
+
 export function generateFullChart(birthDateUTC, lat, lon) {
   const ayanamsa = getLahiriAyanamsa(birthDateUTC);
   const { ascTropical, mcTropical } = getAngles(birthDateUTC, lat, lon);
@@ -210,11 +227,9 @@ export function generateFullChart(birthDateUTC, lat, lon) {
   const planets = {};
 
   bodies.forEach((body) => {
-    const vecNow = Astronomy.GeoVector(body, birthDateUTC, true);
-    const eclNow = Astronomy.Ecliptic(vecNow).elon;
-    const vecPrev = Astronomy.GeoVector(body, new Date(birthDateUTC.getTime() - 3600000), true);
-    const eclPrev = Astronomy.Ecliptic(vecPrev).elon;
-    const isRetrograde = norm360(eclNow - eclPrev) > 180;
+    const eclNow = getTropicalLongitude(body, birthDateUTC);
+    const eclPrev = getTropicalLongitude(body, new Date(birthDateUTC.getTime() - 3600000));
+    const isRetrograde = body !== "Sun" && body !== "Moon" && norm360(eclNow - eclPrev) > 180;
 
     const siderealLon = norm360(eclNow - ayanamsa);
     const signIndex = Math.floor(siderealLon / 30);
@@ -260,8 +275,8 @@ export function generateFullChart(birthDateUTC, lat, lon) {
 
   const now = new Date();
   const nowAyanamsa = getLahiriAyanamsa(now);
-  const jupTropNow = Astronomy.Ecliptic(Astronomy.GeoVector("Jupiter", now, true)).elon;
-  const satTropNow = Astronomy.Ecliptic(Astronomy.GeoVector("Saturn", now, true)).elon;
+  const jupTropNow = getTropicalLongitude("Jupiter", now);
+  const satTropNow = getTropicalLongitude("Saturn", now);
   const jupSidNow = norm360(jupTropNow - nowAyanamsa);
   const satSidNow = norm360(satTropNow - nowAyanamsa);
 
