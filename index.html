@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Nikita Astrology Live Desk — Natal Charts, 72-Card Tarot & Consultations</title>
+  <title>Nikita Astrology Live Desk — Consultations, Natal Charts & 72-Card Tarot</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500;6..96,700&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet" />
@@ -13,25 +13,96 @@
 <body>
   <header class="app-header">
     <div class="brand-wrap">
-      <span class="brand-eyebrow">Vedic & Western Astrology • Tarot • Numerology • Gemology</span>
+      <span class="brand-eyebrow">Western & Vedic Astrology • Tarot • Numerology • Gemology</span>
       <h1>Nikita Live Consultation Desk</h1>
     </div>
-    <button id="openPayHeaderBtn" class="btn-gold-outline">Book Paid Session</button>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button id="astroLoginToggleBtn" class="btn-secondary">Astrologer Login</button>
+      <button id="openPayHeaderBtn" class="btn-gold">Book Paid Session</button>
+    </div>
   </header>
 
+  <!-- TAB ORDER: 1. LIVE CHAT, 2. ABOUT NIKITA, 3. NATAL & TRANSITS, 4. 72-CARD TAROT -->
   <nav class="main-tabs" role="tablist">
-    <button class="tab-btn active" data-tab="astroTab">Natal & Transits</button>
-    <button class="tab-btn" data-tab="tarotTab">Free 72-Card Tarot</button>
-    <button class="tab-btn" data-tab="chatTab">Live Consultation Chat</button>
+    <button class="tab-btn active" data-tab="chatTab">Live Consultation Chat</button>
     <button class="tab-btn" data-tab="aboutTab">About Nikita</button>
+    <button class="tab-btn" data-tab="astroTab">Natal & Transits</button>
+    <button class="tab-btn" data-tab="tarotTab">Free 72-Card Tarot</button>
   </nav>
 
   <main class="container">
-    <!-- TAB 1: WESTERN & VEDIC NATAL + TRANSITS -->
-    <section id="astroTab" class="tab-panel active">
+    <!-- ASTROLOGER ADMIN BAR (VISIBLE AFTER LOGIN) -->
+    <section id="astrologerAdminBar" class="card-panel highlight-gold hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <div>
+          <span class="brand-eyebrow">Astrologer Mode Active</span>
+          <h3 style="margin:2px 0;">Client Consultation Rooms</h3>
+        </div>
+        <button id="astroLogoutBtn" class="btn-secondary">Exit Astrologer Mode</button>
+      </div>
+      <div id="activeRoomsList" style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;"></div>
+    </section>
+
+    <!-- TAB 1: LIVE CONSULTATION CHAT (DEFAULT OPEN) -->
+    <section id="chatTab" class="tab-panel active">
+      <div class="card-panel chat-shell">
+        <div class="chat-top">
+          <div>
+            <h3>Live Consultation Desk</h3>
+            <span id="chatRoomLabel" class="status-dot">Online • Instant Email Alert Active</span>
+          </div>
+          <button type="button" id="openPayChatBtn" class="btn-gold">Unlock Full Reading (Pay)</button>
+        </div>
+
+        <div id="chatMessages" class="chat-feed">
+          <div class="msg msg-astro">
+            Welcome to Nikita's Live Desk! Enter your name and message below—Nikita receives an instant alert the moment you join. You can also attach a chart image or unlock a paid 1-on-1 reading anytime.
+          </div>
+        </div>
+
+        <form id="chatForm" class="chat-input-bar">
+          <input type="text" id="clientName" placeholder="Your Name" required class="name-input" />
+          <input type="text" id="chatInput" placeholder="Type your question to begin..." required class="msg-input" />
+          <label class="btn-secondary" style="cursor:pointer; display:flex; align-items:center;" title="Attach Natal Chart Image">
+            📷
+            <input type="file" id="chartImageInput" accept="image/*" class="hidden" />
+          </label>
+          <button type="submit" class="btn-gold">Send</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- TAB 2: ABOUT NIKITA -->
+    <section id="aboutTab" class="tab-panel">
+      <div class="card-panel">
+        <span class="brand-eyebrow">10+ Years of Experience • Former Kasamba Advisor</span>
+        <h2>About Nikita</h2>
+        <p>
+          Welcome! I am <strong>Nikita</strong>, an experienced practitioner specializing in <strong>Western Astrology, Vedic Astrology, Tarot Reading, Numerology, Gemology,</strong> and <strong>Crystal Healing</strong> with over <strong>10+ years of experience</strong> guiding clients worldwide.
+        </p>
+        <p>
+          I specialize in <strong>Relationship Advice, Synastry, Twin Flame & Karmic Compatibility, Career Timing, and Dasha Analysis</strong>, having previously consulted on the <strong>Kasamba</strong> platform.
+        </p>
+        <div class="mini-box" style="margin:16px 0;">
+          <strong>Published Author & Community Insights:</strong>
+          <ul style="margin:8px 0 0; padding-left:18px; line-height:1.65;">
+            <li>Author of <em><strong>Scorpio Man: Love, Lust and Obsession</strong></em> (published on Amazon in eBook & Print).</li>
+            <li>Read my astrology & relationship posts on Reddit: <a href="https://www.reddit.com/user/Healthy-Radish-3769/" target="_blank" rel="noopener" style="color:var(--gold-light);">u/Healthy-Radish-3769</a></li>
+            <li>Direct UPI (India): <code>9833801919@mbkns</code></li>
+          </ul>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button type="button" id="openPayAboutBtn" class="btn-gold">Book a Paid Consultation</button>
+          <button type="button" id="goToChatFromAboutBtn" class="btn-secondary">Message in Live Chat</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: WESTERN & VEDIC NATAL + TRANSITS -->
+    <section id="astroTab" class="tab-panel">
       <div class="card-panel">
         <h2>Western & Vedic Natal + Transit Calculator</h2>
-        <p class="muted-text">Instant D1, Navamsa (D9 + D9 Nakshatras), Bhava Chalit, Yoni, Rashmi Bala, Raja Yogas & Live Gochar/Transits.</p>
+        <p class="muted-text">Accurate local-timezone conversion + Lahiri Sidereal D1, Navamsa (D9 + D9 Nakshatras), Bhava Chalit, Yoni, Rashmi Bala, Raja Yogas & Live Gochar/Transits.</p>
 
         <form id="birthForm" class="birth-grid">
           <label>
@@ -39,19 +110,20 @@
             <input type="date" id="birthDate" required />
           </label>
           <label>
-            <span>Birth Time</span>
+            <span>Local Birth Time</span>
             <input type="time" id="birthTime" required />
           </label>
           <label class="city-field">
-            <span>Birth City</span>
+            <span>Birth City (Click "Find City" first)</span>
             <div class="city-row">
               <input type="text" id="birthCity" placeholder="e.g., Mumbai, New York, London" required />
               <button type="button" id="lookupCityBtn" class="btn-secondary">Find City</button>
             </div>
-            <small id="cityCoordsDisplay" class="coord-hint">Coordinates: Not set yet</small>
+            <small id="cityCoordsDisplay" class="coord-hint">Defaults to Mumbai, India (IST +05:30) if not searched</small>
           </label>
-          <input type="hidden" id="birthLat" />
-          <input type="hidden" id="birthLon" />
+          <input type="hidden" id="birthLat" value="19.0760" />
+          <input type="hidden" id="birthLon" value="72.8777" />
+          <input type="hidden" id="birthUtcOffsetSec" value="19800" />
           <button type="submit" class="btn-gold full-span">Generate Full Chart & Transits</button>
         </form>
       </div>
@@ -108,7 +180,7 @@
       </div>
     </section>
 
-    <!-- TAB 2: FREE 72-CARD MODERN TAROT -->
+    <!-- TAB 4: FREE 72-CARD MODERN TAROT -->
     <section id="tarotTab" class="tab-panel">
       <div class="card-panel text-center">
         <h2>72-Card Modern Oracle Tarot</h2>
@@ -117,52 +189,21 @@
       </div>
       <div id="tarotResultContainer"></div>
     </section>
-
-    <!-- TAB 3: LIVE CONSULTATION CHAT + CHART IMAGE UPLOAD -->
-    <section id="chatTab" class="tab-panel">
-      <div class="card-panel chat-shell">
-        <div class="chat-top">
-          <div>
-            <h3>Live Consultation Desk</h3>
-            <span class="status-dot">Online • Direct Desk</span>
-          </div>
-          <button type="button" id="openPayChatBtn" class="btn-gold">Unlock Full Reading (Pay)</button>
-        </div>
-
-        <div id="chatMessages" class="chat-feed">
-          <div class="msg msg-astro">
-            Welcome! Share your question, upload an existing chart image, or generate your chart/Tarot card first—then unlock a private 1-on-1 session.
-          </div>
-        </div>
-
-        <form id="chatForm" class="chat-input-bar">
-          <input type="text" id="clientName" placeholder="Your Name" required class="name-input" />
-          <input type="text" id="chatInput" placeholder="Type your question..." required class="msg-input" />
-          <label class="btn-secondary" style="cursor:pointer; display:flex; align-items:center;" title="Attach Natal Chart Image">
-            📷
-            <input type="file" id="chartImageInput" accept="image/*" class="hidden" />
-          </label>
-          <button type="submit" class="btn-gold">Send</button>
-        </form>
-      </div>
-    </section>
-
-    <!-- TAB 4: ABOUT NIKITA -->
-    <section id="aboutTab" class="tab-panel">
-      <div class="card-panel">
-        <span class="brand-eyebrow">10+ Years of Experience • Former Kasamba Advisor</span>
-        <h2>About Nikita</h2>
-        <p>
-          Specializing in <strong>Western & Vedic Astrology, Tarot Reading, Numerology, Gemology, Crystal Healing,</strong> and <strong>Relationship Advice</strong> with over 10 years of dedicated consultation experience (previously advising on Kasamba).
-        </p>
-        <p>
-          Author of <em><strong>Scorpio Man: Love, Lust and Obsession</strong></em> (available on Amazon). Follow community insights on Reddit at
-          <a href="https://www.reddit.com/user/Healthy-Radish-3769/" target="_blank" rel="noopener" style="color:var(--gold-light);">u/Healthy-Radish-3769</a>.
-        </p>
-        <button type="button" id="openPayAboutBtn" class="btn-gold">Book a Private Consultation</button>
-      </div>
-    </section>
   </main>
+
+  <!-- ASTROLOGER LOGIN MODAL -->
+  <div id="astroLoginModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <button type="button" id="closeAstroLoginBtn" class="modal-close" aria-label="Close">&times;</button>
+      <span class="brand-eyebrow">Admin Access</span>
+      <h3>Astrologer Desk Login</h3>
+      <form id="astroLoginForm" class="booking-form">
+        <input type="password" id="astroPasswordInput" placeholder="Enter Astrologer Passcode" required />
+        <button type="submit" class="btn-gold">Unlock Astrologer Desk</button>
+      </form>
+      <p id="astroLoginError" class="status-msg"></p>
+    </div>
+  </div>
 
   <!-- MOBILE PAYMENT & WEB3FORMS ALERT MODAL -->
   <div id="paymentModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
@@ -182,7 +223,7 @@
 
       <form id="bookingAlertForm" class="booking-form">
         <input type="hidden" name="access_key" value="05318c3a-5a8a-4f5d-b259-a244665acaf8" />
-        <input type="hidden" name="subject" value="New Paid Consultation Request - Nikita Live Desk" />
+        <input type="hidden" name="subject" value="Paid Consultation Confirmation - Nikita Live Desk" />
         <input type="hidden" id="bookingMetaField" name="consultation_context" value="General Reading" />
 
         <input type="text" name="name" placeholder="Full Name" required />
@@ -197,9 +238,14 @@
   <!-- Firebase + App Wiring -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getFirestore, collection, addDoc, query, orderBy, limit, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import {
+      getFirestore, collection, doc, setDoc, addDoc, query, orderBy, limit, onSnapshot, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
     import { generateFullChart } from "/js/astrologyEngine.js";
     import { drawModernTarotCard } from "/js/tarot72.js";
+
+    const WEB3FORMS_KEY = "05318c3a-5a8a-4f5d-b259-a244665acaf8";
+    const ASTROLOGER_PASSCODE = "nikita2026"; // Change anytime
 
     const firebaseConfig = {
       apiKey: "AIzaSyC_hOZw707G-PdrK0A1aFqspyJu50LdTe4",
@@ -231,6 +277,7 @@
       } catch (_) {}
     }
 
+    // Tab Navigation
     const tabBtns = document.querySelectorAll(".tab-btn");
     const tabPanels = document.querySelectorAll(".tab-panel");
     function switchTab(targetId) {
@@ -238,7 +285,79 @@
       tabPanels.forEach(p => p.classList.toggle("active", p.id === targetId));
     }
     tabBtns.forEach(btn => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
+    document.getElementById("goToChatFromAboutBtn").addEventListener("click", () => switchTab("chatTab"));
 
+    // Astrologer Login & Multi-Room Switching
+    let isAstrologer = sessionStorage.getItem("nikita_astro_auth") === "true";
+    let activeRoomId = localStorage.getItem("nikita_chat_room") || `room_${Date.now()}`;
+    localStorage.setItem("nikita_chat_room", activeRoomId);
+    let unsubscribeMessages = null;
+
+    const astroLoginModal = document.getElementById("astroLoginModal");
+    const astrologerAdminBar = document.getElementById("astrologerAdminBar");
+
+    function updateAstrologerUI() {
+      if (isAstrologer) {
+        astrologerAdminBar.classList.remove("hidden");
+        document.getElementById("astroLoginToggleBtn").textContent = "Astrologer Online ✓";
+        document.getElementById("clientName").value = "Nikita (Astrologer)";
+        listenToAllRooms();
+      } else {
+        astrologerAdminBar.classList.add("hidden");
+        document.getElementById("astroLoginToggleBtn").textContent = "Astrologer Login";
+      }
+    }
+
+    document.getElementById("astroLoginToggleBtn").addEventListener("click", () => {
+      if (isAstrologer) {
+        astrologerAdminBar.classList.toggle("hidden");
+      } else {
+        astroLoginModal.classList.remove("hidden");
+      }
+    });
+    document.getElementById("closeAstroLoginBtn").addEventListener("click", () => astroLoginModal.classList.add("hidden"));
+
+    document.getElementById("astroLoginForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const pw = document.getElementById("astroPasswordInput").value;
+      if (pw === ASTROLOGER_PASSCODE) {
+        isAstrologer = true;
+        sessionStorage.setItem("nikita_astro_auth", "true");
+        astroLoginModal.classList.add("hidden");
+        updateAstrologerUI();
+      } else {
+        document.getElementById("astroLoginError").textContent = "Incorrect passcode.";
+      }
+    });
+
+    document.getElementById("astroLogoutBtn").addEventListener("click", () => {
+      isAstrologer = false;
+      sessionStorage.removeItem("nikita_astro_auth");
+      document.getElementById("clientName").value = "";
+      updateAstrologerUI();
+    });
+
+    function listenToAllRooms() {
+      const roomsContainer = document.getElementById("activeRoomsList");
+      const roomsQuery = query(collection(db, "consultations"), orderBy("updatedAt", "desc"), limit(20));
+      onSnapshot(roomsQuery, (snap) => {
+        roomsContainer.innerHTML = "";
+        snap.forEach((docSnap) => {
+          const r = docSnap.data();
+          const btn = document.createElement("button");
+          btn.className = docSnap.id === activeRoomId ? "btn-gold" : "btn-secondary";
+          btn.textContent = `${r.clientName || "Visitor"} (${docSnap.id.slice(-4)})`;
+          btn.addEventListener("click", () => {
+            activeRoomId = docSnap.id;
+            subscribeToRoom(activeRoomId);
+            switchTab("chatTab");
+          });
+          roomsContainer.appendChild(btn);
+        });
+      });
+    }
+
+    // Payment Modal
     const paymentModal = document.getElementById("paymentModal");
     const bookingMetaField = document.getElementById("bookingMetaField");
     const modalContextNote = document.getElementById("modalContextNote");
@@ -282,33 +401,74 @@
       }
     });
 
-    document.getElementById("lookupCityBtn").addEventListener("click", async () => {
-      const city = document.getElementById("birthCity").value.trim();
-      if (!city) return;
-      const hint = document.getElementById("cityCoordsDisplay");
-      hint.textContent = "Searching city...";
+    // City Geocoding + Exact Timezone UTC Offset (Open-Meteo)
+    async function resolveCityData(city) {
       const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1`);
       const data = await res.json();
       if (data.results && data.results.length) {
         const place = data.results[0];
-        document.getElementById("birthLat").value = place.latitude;
-        document.getElementById("birthLon").value = place.longitude;
-        hint.textContent = `${place.name}, ${place.country} (${place.latitude.toFixed(2)}, ${place.longitude.toFixed(2)})`;
+        // Fetch exact timezone offset in seconds for that coordinate
+        const tzRes = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${place.latitude}&longitude=${place.longitude}&current=temperature_2m&timezone=auto`);
+        const tzData = await tzRes.json();
+        const utcOffsetSec = tzData.utc_offset_seconds ?? 0;
+        return {
+          name: `${place.name}, ${place.country}`,
+          lat: place.latitude,
+          lon: place.longitude,
+          utcOffsetSec,
+          timezone: tzData.timezone || "UTC"
+        };
+      }
+      return null;
+    }
+
+    document.getElementById("lookupCityBtn").addEventListener("click", async () => {
+      const city = document.getElementById("birthCity").value.trim();
+      if (!city) return;
+      const hint = document.getElementById("cityCoordsDisplay");
+      hint.textContent = "Searching city & timezone...";
+      const info = await resolveCityData(city);
+      if (info) {
+        document.getElementById("birthLat").value = info.lat;
+        document.getElementById("birthLon").value = info.lon;
+        document.getElementById("birthUtcOffsetSec").value = info.utcOffsetSec;
+        const hrs = (info.utcOffsetSec / 3600).toFixed(2);
+        hint.textContent = `${info.name} | ${info.timezone} (UTC ${hrs >= 0 ? "+" + hrs : hrs}h)`;
       } else {
         hint.textContent = "City not found—try a major nearby city.";
       }
     });
 
+    // Generate Natal Chart & Transits (With True Local -> UTC Conversion)
     let latestChartSummary = "";
-    document.getElementById("birthForm").addEventListener("submit", (e) => {
+    document.getElementById("birthForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const dateStr = document.getElementById("birthDate").value;
       const timeStr = document.getElementById("birthTime").value;
-      const lat = parseFloat(document.getElementById("birthLat").value) || 19.076;
-      const lon = parseFloat(document.getElementById("birthLon").value) || 72.8777;
+      const cityInput = document.getElementById("birthCity").value.trim();
 
-      const birthUTC = new Date(`${dateStr}T${timeStr}:00Z`);
-      const chart = generateFullChart(birthUTC, lat, lon);
+      // Auto-resolve city if user didn't click "Find City"
+      if (cityInput && document.getElementById("cityCoordsDisplay").textContent.includes("Defaults")) {
+        const info = await resolveCityData(cityInput);
+        if (info) {
+          document.getElementById("birthLat").value = info.lat;
+          document.getElementById("birthLon").value = info.lon;
+          document.getElementById("birthUtcOffsetSec").value = info.utcOffsetSec;
+          document.getElementById("cityCoordsDisplay").textContent = `${info.name} (${info.timezone})`;
+        }
+      }
+
+      const lat = parseFloat(document.getElementById("birthLat").value);
+      const lon = parseFloat(document.getElementById("birthLon").value);
+      const utcOffsetSec = parseFloat(document.getElementById("birthUtcOffsetSec").value) || 0;
+
+      // Convert local wall-clock birth time to exact UTC timestamp
+      const [year, month, day] = dateStr.split("-").map(Number);
+      const [hour, minute] = timeStr.split(":").map(Number);
+      const localAsUtcMs = Date.UTC(year, month - 1, day, hour, minute, 0);
+      const trueBirthUTC = new Date(localAsUtcMs - utcOffsetSec * 1000);
+
+      const chart = generateFullChart(trueBirthUTC, lat, lon);
 
       document.getElementById("vedicTransitText").textContent = chart.shortTransitForecasts.vedicGochar;
       document.getElementById("westernTransitText").textContent = chart.shortTransitForecasts.westernTransit;
@@ -353,37 +513,69 @@
       openConsultationModal({ chartSummary: latestChartSummary });
     });
 
+    // 72-Card Modern Tarot Draw
     document.getElementById("drawTarotBtn").addEventListener("click", () => {
       drawModernTarotCard("tarotResultContainer", (bookingData) => openConsultationModal(bookingData));
     });
 
+    // Live Consultation Chat + Instant Web3Forms New Customer Notification
     const chatFeed = document.getElementById("chatMessages");
-    const roomId = localStorage.getItem("nikita_chat_room") || `room_${Date.now()}`;
-    localStorage.setItem("nikita_chat_room", roomId);
 
-    const q = query(collection(db, "consultations", roomId, "messages"), orderBy("createdAt", "asc"), limit(50));
-    let initialLoad = true;
-    onSnapshot(q, (snap) => {
-      chatFeed.innerHTML = "";
-      snap.forEach((doc) => {
-        const m = doc.data();
-        const div = document.createElement("div");
-        div.className = `msg ${m.sender === "astrologer" ? "msg-astro" : "msg-client"}`;
-        div.textContent = `${m.name}: ${m.text}`;
-        if (m.imageData) {
-          const img = document.createElement("img");
-          img.src = m.imageData;
-          img.style.maxWidth = "100%";
-          img.style.borderRadius = "8px";
-          img.style.marginTop = "6px";
-          div.appendChild(img);
-        }
-        chatFeed.appendChild(div);
+    function subscribeToRoom(roomId) {
+      if (unsubscribeMessages) unsubscribeMessages();
+      document.getElementById("chatRoomLabel").textContent = `Room: ${roomId.slice(-6)} • Live`;
+      const q = query(collection(db, "consultations", roomId, "messages"), orderBy("createdAt", "asc"), limit(60));
+      let initialLoad = true;
+      unsubscribeMessages = onSnapshot(q, (snap) => {
+        if (snap.empty) return;
+        chatFeed.innerHTML = "";
+        snap.forEach((docSnap) => {
+          const m = docSnap.data();
+          const div = document.createElement("div");
+          div.className = `msg ${m.sender === "astrologer" ? "msg-astro" : "msg-client"}`;
+          div.textContent = `${m.name}: ${m.text}`;
+          if (m.imageData) {
+            const img = document.createElement("img");
+            img.src = m.imageData;
+            img.style.maxWidth = "100%";
+            img.style.borderRadius = "8px";
+            img.style.marginTop = "6px";
+            div.appendChild(img);
+          }
+          chatFeed.appendChild(div);
+        });
+        chatFeed.scrollTop = chatFeed.scrollHeight;
+        if (!initialLoad) playChime();
+        initialLoad = false;
       });
-      chatFeed.scrollTop = chatFeed.scrollHeight;
-      if (!initialLoad) playChime();
-      initialLoad = false;
-    });
+    }
+
+    subscribeToRoom(activeRoomId);
+    updateAstrologerUI();
+
+    async function notifyNewCustomerEntered(clientName, firstMessage, roomId) {
+      const alertKey = `alerted_${roomId}`;
+      if (sessionStorage.getItem(alertKey)) return;
+      sessionStorage.setItem(alertKey, "true");
+
+      try {
+        await fetch("https://api.web3forms.com/submit", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({
+            access_key: WEB3FORMS_KEY,
+            subject: `New Live Chat Visitor: ${clientName} - Nikita Astrology Desk`,
+            from_name: "Nikita Astrology Live Desk",
+            visitor_name: clientName,
+            first_message: firstMessage || "(Attached Chart Image)",
+            room_id: roomId,
+            live_link: window.location.href
+          })
+        });
+      } catch (err) {
+        console.warn("Web3Forms alert error:", err);
+      }
+    }
 
     let pendingImageData = null;
     document.getElementById("chartImageInput").addEventListener("change", (e) => {
@@ -396,20 +588,31 @@
 
     document.getElementById("chatForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const name = document.getElementById("clientName").value.trim() || "Client";
+      const name = document.getElementById("clientName").value.trim() || (isAstrologer ? "Nikita (Astrologer)" : "Client");
       const text = document.getElementById("chatInput").value.trim();
       if (!text && !pendingImageData) return;
       document.getElementById("chatInput").value = "";
       const imgPayload = pendingImageData;
       pendingImageData = null;
 
-      await addDoc(collection(db, "consultations", roomId, "messages"), {
+      // Update parent room metadata so Astrologer Desk lists it immediately
+      await setDoc(doc(db, "consultations", activeRoomId), {
+        clientName: isAstrologer ? undefined : name,
+        lastMessage: text || "Chart image",
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+
+      await addDoc(collection(db, "consultations", activeRoomId, "messages"), {
         name,
         text,
         imageData: imgPayload || null,
-        sender: "client",
+        sender: isAstrologer ? "astrologer" : "client",
         createdAt: serverTimestamp()
       });
+
+      if (!isAstrologer) {
+        notifyNewCustomerEntered(name, text, activeRoomId);
+      }
     });
   </script>
 </body>
