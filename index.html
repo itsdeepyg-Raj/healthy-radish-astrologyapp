@@ -9,10 +9,15 @@
   <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500;6..96,700&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/css/tarot-astro.css" />
   <script src="https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/astronomy.browser.min.js"></script>
+
+  <!-- Firebase Compat SDKs (Synchronous UMD scripts so UI buttons NEVER freeze) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
   <style>
     .hidden { display: none !important; }
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(7, 5, 16, 0.85);
+      position: fixed; inset: 0; background: rgba(7, 5, 16, 0.88);
       display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 16px;
     }
     .modal-card {
@@ -24,17 +29,23 @@
       color: #f4d984; font-size: 1.5rem; cursor: pointer;
     }
     .auth-box {
-      background: rgba(212, 175, 55, 0.06);
-      border: 1px solid rgba(212, 175, 55, 0.3);
+      background: rgba(212, 175, 55, 0.07);
+      border: 1px solid rgba(212, 175, 55, 0.35);
       border-radius: 12px;
-      padding: 14px;
-      margin: 10px 0;
+      padding: 16px;
+      margin: 12px 0;
+    }
+    .auth-switch-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid rgba(212, 175, 55, 0.25);
+      padding-bottom: 10px;
     }
     .auth-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-      gap: 8px;
-      margin-top: 8px;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
     }
   </style>
 </head>
@@ -94,34 +105,42 @@
         <div class="chat-top">
           <div>
             <h3>Live Consultation Desk</h3>
-            <span id="chatRoomLabel" class="status-dot">Sign in below to open your private consultation room</span>
+            <span id="chatRoomLabel" class="status-dot">Sign up or sign in below to open your private room</span>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button type="button" id="clientLogoutBtn" class="btn-secondary hidden">Switch User / Log Out</button>
+            <button type="button" id="clientLogoutBtn" class="btn-secondary hidden">Log Out / Switch User</button>
             <button type="button" id="openPayChatBtn" class="btn-gold">Unlock Full Reading (Pay)</button>
           </div>
         </div>
 
-        <!-- CLIENT SIGN UP / LOGIN PANEL (ONE DEDICATED ROOM PER CLIENT ACCOUNT) -->
+        <!-- EXPLICIT CLIENT SIGN UP & SIGN IN PANEL -->
         <div id="clientAuthPanel" class="auth-box">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-            <strong style="color:#f4d984;" id="authPanelTitle">Client Sign In / New Registration</strong>
-            <button type="button" id="toggleAuthModeBtn" class="btn-secondary" style="padding:4px 10px; font-size:0.8rem;">
-              Already have an account? Log In
-            </button>
+          <div class="auth-switch-tabs">
+            <button type="button" id="tabSignUpBtn" class="btn-gold" style="padding:6px 14px;">New Client Sign Up</button>
+            <button type="button" id="tabSignInBtn" class="btn-secondary" style="padding:6px 14px;">Returning Client Sign In</button>
           </div>
-          <form id="clientAuthForm" class="auth-grid">
-            <input type="text" id="authNameInput" placeholder="Your Full Name" required />
-            <input type="text" id="authHandleInput" placeholder="Email or WhatsApp Number" required />
-            <input type="password" id="authPinInput" placeholder="Create / Enter 4-Digit PIN" required />
-            <button type="submit" id="authSubmitBtn" class="btn-gold">Enter Private Room</button>
+
+          <!-- FORM A: NEW CLIENT SIGN UP -->
+          <form id="clientSignUpForm" class="auth-grid">
+            <input type="text" id="signUpName" placeholder="Your Full Name" required />
+            <input type="text" id="signUpHandle" placeholder="Email or WhatsApp Number" required />
+            <input type="password" id="signUpPin" placeholder="Create a 4-Digit PIN" required />
+            <button type="submit" id="signUpSubmitBtn" class="btn-gold">Create Account & Enter Chat</button>
           </form>
-          <p id="authStatusMsg" class="muted-text" style="margin:6px 0 0; font-size:0.82rem;">
-            Your email/number creates your permanent private chat room so your messages never mix with anyone else.
+
+          <!-- FORM B: RETURNING CLIENT SIGN IN -->
+          <form id="clientSignInForm" class="auth-grid hidden">
+            <input type="text" id="signInHandle" placeholder="Your Registered Email or WhatsApp" required />
+            <input type="password" id="signInPin" placeholder="Enter Your 4-Digit PIN" required />
+            <button type="submit" id="signInSubmitBtn" class="btn-gold">Sign In to My Room</button>
+          </form>
+
+          <p id="authStatusMsg" class="muted-text" style="margin:8px 0 0; font-size:0.84rem;">
+            Each client account gets one permanent private room so your chat history never mixes with anyone else.
           </p>
         </div>
 
-        <!-- CHAT FEED (HIDDEN UNTIL CLIENT LOGS IN OR ASTROLOGER SELECTS A ROOM) -->
+        <!-- CHAT FEED (SHOWN AFTER CLIENT SIGNS IN OR ASTROLOGER SELECTS A ROOM) -->
         <div id="activeChatArea" class="hidden">
           <div id="chatMessages" class="chat-feed"></div>
 
@@ -266,7 +285,7 @@
     </section>
   </main>
 
-  <!-- ASTROLOGER LOGIN MODAL (PASSWORD NEVER SHOWN IN PLACEHOLDER) -->
+  <!-- ASTROLOGER LOGIN MODAL (NO PASSCODE SHOWN IN PLACEHOLDER) -->
   <div id="astroLoginModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-card">
       <button type="button" id="closeAstroLoginBtn" class="modal-close" aria-label="Close">&times;</button>
@@ -315,574 +334,758 @@
     </div>
   </div>
 
-  <!-- SELF-CONTAINED CORE MODULE -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import {
-      getFirestore, collection, doc, getDoc, setDoc, addDoc, query, orderBy, limit, onSnapshot, serverTimestamp
-    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+  <!-- SYNCHRONOUS SCRIPT BLOCK (GUARANTEES EVERY BUTTON WORKS IMMEDIATELY) -->
+  <script>
+    (function () {
+      const WEB3FORMS_KEY = "05318c3a-5a8a-4f5d-b259-a244665acaf8";
+      const ASTROLOGER_PASSCODE = "nikita2026";
+      const DEFAULT_UPI_ID = "9833801919@mbkns";
+      const DEFAULT_PAYHIP_URL = "https://payhip.com/b/fmhKj";
 
-    const WEB3FORMS_KEY = "05318c3a-5a8a-4f5d-b259-a244665acaf8";
-    const ASTROLOGER_PASSCODE = "nikita2026";
-    const DEFAULT_UPI_ID = "9833801919@mbkns";
-    const DEFAULT_PAYHIP_URL = "https://payhip.com/b/fmhKj";
+      const firebaseConfig = {
+        apiKey: "AIzaSyC_hOZw707G-PdrK0A1aFqspyJu50LdTe4",
+        authDomain: "healthy-radish-3769-astrology.firebaseapp.com",
+        projectId: "healthy-radish-3769-astrology",
+        storageBucket: "healthy-radish-3769-astrology.firebasestorage.app",
+        messagingSenderId: "1005536680393",
+        appId: "1:1005536680393:web:c2371fe3fac89769ec3018",
+        measurementId: "G-5TEM82C7EN"
+      };
 
-    const firebaseConfig = {
-      apiKey: "AIzaSyC_hOZw707G-PdrK0A1aFqspyJu50LdTe4",
-      authDomain: "healthy-radish-3769-astrology.firebaseapp.com",
-      projectId: "healthy-radish-3769-astrology",
-      storageBucket: "healthy-radish-3769-astrology.firebasestorage.app",
-      messagingSenderId: "1005536680393",
-      appId: "1:1005536680393:web:c2371fe3fac89769ec3018",
-      measurementId: "G-5TEM82C7EN"
-    };
-
-    const app = initializeApp(firebaseConfig);
-    const db = getFirestore(app);
-
-    function playChime() {
+      let db = null;
       try {
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(660, ctx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.18);
-        gain.gain.setValueAtTime(0.08, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + 0.35);
+        if (window.firebase) {
+          if (!firebase.apps.length) {
+            firebase.initializeApp(firebaseConfig);
+          }
+          db = firebase.firestore();
+        }
+      } catch (err) {
+        console.error("Firebase init error:", err);
+      }
+
+      function playChime() {
+        try {
+          const ctx = new (window.AudioContext || window.webkitAudioContext)();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(660, ctx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.18);
+          gain.gain.setValueAtTime(0.08, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.35);
+        } catch (_) {}
+      }
+
+      // 1. Main Tab Navigation
+      const tabBtns = document.querySelectorAll(".tab-btn");
+      const tabPanels = document.querySelectorAll(".tab-panel");
+      function switchTab(targetId) {
+        tabBtns.forEach(b => b.classList.toggle("active", b.dataset.tab === targetId));
+        tabPanels.forEach(p => p.classList.toggle("active", p.id === targetId));
+      }
+      tabBtns.forEach(btn => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
+      document.getElementById("goToChatFromAboutBtn").addEventListener("click", () => switchTab("chatTab"));
+
+      // 2. Client Sign Up / Sign In Tab Switcher
+      const tabSignUpBtn = document.getElementById("tabSignUpBtn");
+      const tabSignInBtn = document.getElementById("tabSignInBtn");
+      const clientSignUpForm = document.getElementById("clientSignUpForm");
+      const clientSignInForm = document.getElementById("clientSignInForm");
+      const authStatusMsg = document.getElementById("authStatusMsg");
+
+      tabSignUpBtn.addEventListener("click", () => {
+        tabSignUpBtn.className = "btn-gold";
+        tabSignInBtn.className = "btn-secondary";
+        clientSignUpForm.classList.remove("hidden");
+        clientSignInForm.classList.add("hidden");
+        authStatusMsg.textContent = "Create a new private consultation room with your Name, Email/Phone & 4-Digit PIN.";
+      });
+
+      tabSignInBtn.addEventListener("click", () => {
+        tabSignInBtn.className = "btn-gold";
+        tabSignUpBtn.className = "btn-secondary";
+        clientSignInForm.classList.remove("hidden");
+        clientSignUpForm.classList.add("hidden");
+        authStatusMsg.textContent = "Sign in with your registered Email/Phone & PIN to open your saved chat history.";
+      });
+
+      // 3. Session & UI State
+      let isAstrologer = sessionStorage.getItem("nikita_astro_auth") === "true";
+      let currentClient = null;
+      try {
+        currentClient = JSON.parse(sessionStorage.getItem("nikita_client_user") || "null");
       } catch (_) {}
-    }
+      let activeRoomId = currentClient ? currentClient.roomId : null;
+      let unsubscribeMessages = null;
+      let unsubscribeRooms = null;
 
-    // 1. Tab Navigation
-    const tabBtns = document.querySelectorAll(".tab-btn");
-    const tabPanels = document.querySelectorAll(".tab-panel");
-    function switchTab(targetId) {
-      tabBtns.forEach(b => b.classList.toggle("active", b.dataset.tab === targetId));
-      tabPanels.forEach(p => p.classList.toggle("active", p.id === targetId));
-    }
-    tabBtns.forEach(btn => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
-    document.getElementById("goToChatFromAboutBtn").addEventListener("click", () => switchTab("chatTab"));
+      const astroLoginModal = document.getElementById("astroLoginModal");
+      const astrologerAdminBar = document.getElementById("astrologerAdminBar");
+      const clientAuthPanel = document.getElementById("clientAuthPanel");
+      const activeChatArea = document.getElementById("activeChatArea");
+      const clientLogoutBtn = document.getElementById("clientLogoutBtn");
+      const openPayHeaderBtn = document.getElementById("openPayHeaderBtn");
+      const openPayChatBtn = document.getElementById("openPayChatBtn");
 
-    // 2. Session State (Separate Astrologer Session vs Client Account Session)
-    let isAstrologer = sessionStorage.getItem("nikita_astro_auth") === "true";
-    let currentClient = JSON.parse(sessionStorage.getItem("nikita_client_user") || "null");
-    let activeRoomId = currentClient ? currentClient.roomId : null;
-    let isLoginMode = false;
-    let unsubscribeMessages = null;
-    let unsubscribeRooms = null;
+      function buildRoomId(handle) {
+        return "user_" + handle.trim().toLowerCase().replace(/[^a-z0-9]/g, "_");
+      }
 
-    const astroLoginModal = document.getElementById("astroLoginModal");
-    const astrologerAdminBar = document.getElementById("astrologerAdminBar");
-    const clientAuthPanel = document.getElementById("clientAuthPanel");
-    const activeChatArea = document.getElementById("activeChatArea");
-    const clientLogoutBtn = document.getElementById("clientLogoutBtn");
-    const openPayHeaderBtn = document.getElementById("openPayHeaderBtn");
-    const openPayChatBtn = document.getElementById("openPayChatBtn");
-
-    function buildDeterministicRoomId(handle) {
-      const normalized = handle.trim().toLowerCase().replace(/[^a-z0-9]/g, "_");
-      return `user_${normalized}`;
-    }
-
-    function syncUIState() {
-      if (isAstrologer) {
-        astrologerAdminBar.classList.remove("hidden");
-        clientAuthPanel.classList.add("hidden");
-        clientLogoutBtn.classList.add("hidden");
-        openPayHeaderBtn.classList.add("hidden");
-        openPayChatBtn.textContent = "Ask Client for Payment ↓";
-        document.getElementById("astroLoginToggleBtn").textContent = "Astrologer Online ✓";
-        document.getElementById("clientName").value = "Nikita (Astrologer)";
-        if (activeRoomId) {
-          activeChatArea.classList.remove("hidden");
-        } else {
-          activeChatArea.classList.add("hidden");
-          document.getElementById("chatRoomLabel").textContent = "Select a client room above to view & reply";
-        }
-        listenToAllRooms();
-      } else {
-        astrologerAdminBar.classList.add("hidden");
-        openPayHeaderBtn.classList.remove("hidden");
-        openPayHeaderBtn.textContent = "Book Paid Session";
-        openPayChatBtn.textContent = "Unlock Full Reading (Pay)";
-        document.getElementById("astroLoginToggleBtn").textContent = "Astrologer Login";
-        if (unsubscribeRooms) {
-          unsubscribeRooms();
-          unsubscribeRooms = null;
-        }
-
-        if (currentClient && currentClient.roomId) {
+      function syncUIState() {
+        if (isAstrologer) {
+          astrologerAdminBar.classList.remove("hidden");
           clientAuthPanel.classList.add("hidden");
-          activeChatArea.classList.remove("hidden");
-          clientLogoutBtn.classList.remove("hidden");
-          document.getElementById("clientName").value = currentClient.name;
-          activeRoomId = currentClient.roomId;
-          subscribeToRoom(activeRoomId);
-        } else {
-          clientAuthPanel.classList.remove("hidden");
-          activeChatArea.classList.add("hidden");
           clientLogoutBtn.classList.add("hidden");
-          document.getElementById("chatRoomLabel").textContent = "Sign in below to open your private consultation room";
+          openPayHeaderBtn.classList.add("hidden");
+          openPayChatBtn.textContent = "Ask Client for Payment ↓";
+          document.getElementById("astroLoginToggleBtn").textContent = "Astrologer Online ✓";
+          document.getElementById("clientName").value = "Nikita (Astrologer)";
+          if (activeRoomId) {
+            activeChatArea.classList.remove("hidden");
+          } else {
+            activeChatArea.classList.add("hidden");
+            document.getElementById("chatRoomLabel").textContent = "Select a client room above to view & reply";
+          }
+          listenToAllRooms();
+        } else {
+          astrologerAdminBar.classList.add("hidden");
+          openPayHeaderBtn.classList.remove("hidden");
+          openPayHeaderBtn.textContent = "Book Paid Session";
+          openPayChatBtn.textContent = "Unlock Full Reading (Pay)";
+          document.getElementById("astroLoginToggleBtn").textContent = "Astrologer Login";
+          if (unsubscribeRooms) {
+            unsubscribeRooms();
+            unsubscribeRooms = null;
+          }
+
+          if (currentClient && currentClient.roomId) {
+            clientAuthPanel.classList.add("hidden");
+            activeChatArea.classList.remove("hidden");
+            clientLogoutBtn.classList.remove("hidden");
+            document.getElementById("clientName").value = currentClient.name;
+            activeRoomId = currentClient.roomId;
+            subscribeToRoom(activeRoomId);
+          } else {
+            clientAuthPanel.classList.remove("hidden");
+            activeChatArea.classList.add("hidden");
+            clientLogoutBtn.classList.add("hidden");
+            document.getElementById("chatRoomLabel").textContent = "Sign up or sign in below to open your private room";
+          }
         }
       }
-    }
 
-    // Toggle Sign Up vs Log In mode for Clients
-    const toggleAuthModeBtn = document.getElementById("toggleAuthModeBtn");
-    const authNameInput = document.getElementById("authNameInput");
-    const authPanelTitle = document.getElementById("authPanelTitle");
-    const authSubmitBtn = document.getElementById("authSubmitBtn");
+      // 4. New Client Sign Up Submit
+      clientSignUpForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!db) {
+          authStatusMsg.style.color = "#ff7b7b";
+          authStatusMsg.textContent = "Database connection unavailable—please check internet and refresh.";
+          return;
+        }
+        const nameVal = document.getElementById("signUpName").value.trim();
+        const handleVal = document.getElementById("signUpHandle").value.trim();
+        const pinVal = document.getElementById("signUpPin").value.trim();
+        const roomId = buildRoomId(handleVal);
+        const roomRef = db.collection("consultations").doc(roomId);
 
-    toggleAuthModeBtn.addEventListener("click", () => {
-      isLoginMode = !isLoginMode;
-      if (isLoginMode) {
-        authPanelTitle.textContent = "Returning Client Log In";
-        toggleAuthModeBtn.textContent = "New here? Create Account";
-        authNameInput.classList.add("hidden");
-        authNameInput.required = false;
-        authSubmitBtn.textContent = "Log In to My Room";
-      } else {
-        authPanelTitle.textContent = "New Client Registration";
-        toggleAuthModeBtn.textContent = "Already have an account? Log In";
-        authNameInput.classList.remove("hidden");
-        authNameInput.required = true;
-        authSubmitBtn.textContent = "Create My Private Room";
-      }
-    });
+        authStatusMsg.style.color = "#f4d984";
+        authStatusMsg.textContent = "Creating your private consultation room...";
 
-    // Client Account Sign Up / Log In Handler (One Permanent Room Per Client)
-    document.getElementById("clientAuthForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const statusMsg = document.getElementById("authStatusMsg");
-      const nameVal = authNameInput.value.trim();
-      const handleVal = document.getElementById("authHandleInput").value.trim();
-      const pinVal = document.getElementById("authPinInput").value.trim();
-
-      if (!handleVal || !pinVal) return;
-      const roomId = buildDeterministicRoomId(handleVal);
-      const roomRef = doc(db, "consultations", roomId);
-
-      statusMsg.textContent = "Checking your consultation room...";
-
-      try {
-        const existingSnap = await getDoc(roomRef);
-
-        if (existingSnap.exists()) {
-          const data = existingSnap.data();
-          if (data.pin && data.pin !== pinVal) {
-            statusMsg.style.color = "#ff7b7b";
-            statusMsg.textContent = "Incorrect PIN for this email/number. Please try again.";
+        try {
+          const snap = await roomRef.get();
+          if (snap.exists) {
+            authStatusMsg.style.color = "#ff7b7b";
+            authStatusMsg.textContent = "An account already exists with this Email/WhatsApp. Please click 'Returning Client Sign In' above.";
             return;
           }
 
-          const resolvedName = nameVal || data.clientName || handleVal;
-          await setDoc(roomRef, {
-            clientName: resolvedName,
-            contactHandle: handleVal,
-            status: "Online",
-            updatedAt: serverTimestamp()
-          }, { merge: true });
-
-          currentClient = { name: resolvedName, handle: handleVal, roomId };
-          sessionStorage.setItem("nikita_client_user", JSON.stringify(currentClient));
-          statusMsg.style.color = "#f4d984";
-          statusMsg.textContent = "";
-          syncUIState();
-        } else {
-          if (isLoginMode) {
-            statusMsg.style.color = "#ff7b7b";
-            statusMsg.textContent = "No room found for this email/number. Switch to New Client Registration.";
-            return;
-          }
-          if (!nameVal) {
-            statusMsg.style.color = "#ff7b7b";
-            statusMsg.textContent = "Please enter your name to create your room.";
-            return;
-          }
-
-          await setDoc(roomRef, {
+          await roomRef.set({
             clientName: nameVal,
             contactHandle: handleVal,
             pin: pinVal,
             status: "New Client",
-            lastMessage: "Registered & entered private consultation room",
-            updatedAt: serverTimestamp()
+            lastMessage: "Signed up & entered live consultation room",
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
           });
 
-          await addDoc(collection(db, "consultations", roomId, "messages"), {
+          await roomRef.collection("messages").add({
             name: "System",
-            text: `Welcome ${nameVal}! Your permanent private consultation room is ready.`,
+            text: `Welcome ${nameVal}! Your private consultation room is active. Nikita has been notified.`,
             sender: "astrologer",
-            createdAt: serverTimestamp()
+            createdAt: firebase.firestore.FieldValue.serverTimestamp()
           });
 
           currentClient = { name: nameVal, handle: handleVal, roomId };
           sessionStorage.setItem("nikita_client_user", JSON.stringify(currentClient));
-          notifyNewCustomerEntered(nameVal, handleVal, "New client registered & entered private room.", roomId);
-          statusMsg.textContent = "";
+          notifyNewCustomerEntered(nameVal, handleVal, "New client registered & entered live chat.", roomId);
+          authStatusMsg.textContent = "";
           syncUIState();
+        } catch (err) {
+          authStatusMsg.style.color = "#ff7b7b";
+          authStatusMsg.textContent = "Sign up error: " + err.message;
         }
-      } catch (err) {
-        statusMsg.style.color = "#ff7b7b";
-        statusMsg.textContent = "Login error: " + err.message;
-      }
-    });
+      });
 
-    // Clean Client Logout / Switch User
-    clientLogoutBtn.addEventListener("click", () => {
-      if (unsubscribeMessages) {
-        unsubscribeMessages();
-        unsubscribeMessages = null;
-      }
-      currentClient = null;
-      activeRoomId = null;
-      sessionStorage.removeItem("nikita_client_user");
-      document.getElementById("chatMessages").innerHTML = "";
-      document.getElementById("authNameInput").value = "";
-      document.getElementById("authHandleInput").value = "";
-      document.getElementById("authPinInput").value = "";
-      syncUIState();
-    });
-
-    // 3. Astrologer Login & Room Switching
-    document.getElementById("astroLoginToggleBtn").addEventListener("click", () => {
-      if (isAstrologer) {
-        astrologerAdminBar.classList.toggle("hidden");
-      } else {
-        astroLoginModal.classList.remove("hidden");
-        document.getElementById("astroPasswordInput").focus();
-      }
-    });
-
-    document.getElementById("closeAstroLoginBtn").addEventListener("click", () => {
-      astroLoginModal.classList.add("hidden");
-    });
-
-    document.getElementById("astroLoginForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const pw = document.getElementById("astroPasswordInput").value.trim();
-      if (pw === ASTROLOGER_PASSCODE) {
-        isAstrologer = true;
-        sessionStorage.setItem("nikita_astro_auth", "true");
-        document.getElementById("astroPasswordInput").value = "";
-        astroLoginModal.classList.add("hidden");
-        document.getElementById("astroLoginError").textContent = "";
-        syncUIState();
-      } else {
-        document.getElementById("astroLoginError").textContent = "Incorrect passcode.";
-      }
-    });
-
-    document.getElementById("astroLogoutBtn").addEventListener("click", () => {
-      isAstrologer = false;
-      activeRoomId = currentClient ? currentClient.roomId : null;
-      sessionStorage.removeItem("nikita_astro_auth");
-      syncUIState();
-    });
-
-    function listenToAllRooms() {
-      if (unsubscribeRooms) unsubscribeRooms();
-      const roomsContainer = document.getElementById("activeRoomsList");
-      const allRoomsRef = collection(db, "consultations");
-      let initialRoomsLoad = true;
-
-      unsubscribeRooms = onSnapshot(allRoomsRef, (snap) => {
-        roomsContainer.innerHTML = "";
-        if (snap.empty) {
-          roomsContainer.innerHTML = `<span class="muted-text">No client rooms yet.</span>`;
+      // 5. Returning Client Sign In Submit
+      clientSignInForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!db) {
+          authStatusMsg.style.color = "#ff7b7b";
+          authStatusMsg.textContent = "Database connection unavailable—please refresh.";
           return;
         }
+        const handleVal = document.getElementById("signInHandle").value.trim();
+        const pinVal = document.getElementById("signInPin").value.trim();
+        const roomId = buildRoomId(handleVal);
+        const roomRef = db.collection("consultations").doc(roomId);
 
-        const docs = [];
-        snap.forEach((docSnap) => {
-          docs.push({ id: docSnap.id, ...docSnap.data() });
-        });
+        authStatusMsg.style.color = "#f4d984";
+        authStatusMsg.textContent = "Signing into your private room...";
 
-        docs.sort((a, b) => {
-          const ta = a.updatedAt?.toMillis ? a.updatedAt.toMillis() : 0;
-          const tb = b.updatedAt?.toMillis ? b.updatedAt.toMillis() : 0;
-          return tb - ta;
-        });
-
-        docs.forEach((r) => {
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = r.id === activeRoomId ? "btn-gold" : "btn-secondary";
-          const labelName = r.clientName || r.name || "Client";
-          const handleTag = r.contactHandle ? ` (${r.contactHandle})` : "";
-          btn.textContent = `${labelName}${handleTag} • ${r.status || "Saved"}`;
-          btn.addEventListener("click", () => {
-            activeRoomId = r.id;
-            activeChatArea.classList.remove("hidden");
-            subscribeToRoom(activeRoomId);
-            listenToAllRooms();
-            switchTab("chatTab");
-          });
-          roomsContainer.appendChild(btn);
-        });
-
-        if (!initialRoomsLoad) playChime();
-        initialRoomsLoad = false;
-      });
-    }
-
-    // 4. Astrologer Payment Request Sender
-    openPayChatBtn.addEventListener("click", () => {
-      if (isAstrologer) {
-        astrologerAdminBar.classList.remove("hidden");
-        document.getElementById("reqAmountInput").focus();
-      } else {
-        openConsultationModal();
-      }
-    });
-
-    openPayHeaderBtn.addEventListener("click", () => {
-      if (isAstrologer) {
-        astrologerAdminBar.classList.remove("hidden");
-        document.getElementById("reqAmountInput").focus();
-      } else {
-        openConsultationModal();
-      }
-    });
-
-    document.getElementById("openPayAboutBtn").addEventListener("click", () => openConsultationModal());
-
-    document.getElementById("inlinePaymentRequestForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      if (!activeRoomId) {
-        alert("Please select a client room first.");
-        return;
-      }
-      const amount = document.getElementById("reqAmountInput").value.trim();
-      const service = document.getElementById("reqServiceInput").value.trim();
-      const payhipUrl = document.getElementById("reqPayhipInput").value.trim() || DEFAULT_PAYHIP_URL;
-      const paypalInput = document.getElementById("reqPaypalInput").value.trim();
-
-      try {
-        await setDoc(doc(db, "consultations", activeRoomId), {
-          lastMessage: `Payment requested: ${amount}`,
-          status: "Payment Requested",
-          updatedAt: serverTimestamp()
-        }, { merge: true });
-
-        await addDoc(collection(db, "consultations", activeRoomId, "messages"), {
-          name: "Nikita (Astrologer)",
-          text: `Payment Request (${amount}): ${service}`,
-          sender: "astrologer",
-          paymentRequest: {
-            amount,
-            service,
-            upiId: DEFAULT_UPI_ID,
-            payhipUrl,
-            paypalInfo: paypalInput || null
-          },
-          createdAt: serverTimestamp()
-        });
-
-        document.getElementById("reqAmountInput").value = "";
-        document.getElementById("reqServiceInput").value = "";
-        switchTab("chatTab");
-      } catch (err) {
-        alert("Failed to send payment request: " + err.message);
-      }
-    });
-
-    // 5. Client Payment Modal
-    const paymentModal = document.getElementById("paymentModal");
-    const bookingMetaField = document.getElementById("bookingMetaField");
-    const modalContextNote = document.getElementById("modalContextNote");
-
-    function openConsultationModal(context = {}) {
-      const summary = context.drawnCard
-        ? `Tarot Follow-Up: ${context.drawnCard}`
-        : context.chartSummary || "Detailed Astrology & Tarot Consultation";
-      bookingMetaField.value = summary;
-      modalContextNote.textContent = summary;
-
-      if (context.payhipUrl) {
-        document.getElementById("modalPayhipLink").href = context.payhipUrl;
-      }
-      if (context.paypalInfo) {
-        const ppLink = document.getElementById("modalPaypalLink");
-        ppLink.classList.remove("hidden");
-        ppLink.href = context.paypalInfo.startsWith("http")
-          ? context.paypalInfo
-          : `https://www.paypal.com/paypalme/${context.paypalInfo}`;
-      }
-      paymentModal.classList.remove("hidden");
-    }
-
-    document.getElementById("closeModalBtn").addEventListener("click", () => paymentModal.classList.add("hidden"));
-
-    document.getElementById("copyUpiBtn").addEventListener("click", () => {
-      navigator.clipboard.writeText(DEFAULT_UPI_ID);
-      document.getElementById("copyUpiBtn").textContent = "Copied!";
-      setTimeout(() => (document.getElementById("copyUpiBtn").textContent = "Copy UPI"), 2000);
-    });
-
-    document.getElementById("bookingAlertForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const statusEl = document.getElementById("bookingStatus");
-      statusEl.textContent = "Sending confirmation alert...";
-      const formData = new FormData(e.target);
-      const res = await fetch("https://api.web3forms.com/submit", { method: "POST", body: formData });
-      const data = await res.json();
-      if (data.success) {
-        playChime();
-        statusEl.textContent = "Confirmed! Nikita has been alerted. Switching you to Live Chat...";
-        setTimeout(() => {
-          paymentModal.classList.add("hidden");
-          switchTab("chatTab");
-        }, 1200);
-      } else {
-        statusEl.textContent = "Could not send alert—please try again.";
-      }
-    });
-
-    // 6. Live Consultation Chat Feed
-    const chatFeed = document.getElementById("chatMessages");
-
-    function subscribeToRoom(roomId) {
-      if (!roomId) return;
-      if (unsubscribeMessages) unsubscribeMessages();
-      document.getElementById("chatRoomLabel").textContent = `Private Room: ${roomId.replace("user_", "")} • Live`;
-      const q = query(collection(db, "consultations", roomId, "messages"), orderBy("createdAt", "asc"), limit(150));
-      let initialLoad = true;
-
-      unsubscribeMessages = onSnapshot(q, (snap) => {
-        chatFeed.innerHTML = "";
-        if (snap.empty) {
-          chatFeed.innerHTML = `<div class="msg msg-astro">Private consultation room active. Send a message or natal chart below.</div>`;
-        } else {
-          snap.forEach((docSnap) => {
-            const m = docSnap.data();
-            const div = document.createElement("div");
-            div.className = `msg ${m.sender === "astrologer" ? "msg-astro" : "msg-client"}`;
-
-            if (m.paymentRequest) {
-              const pr = m.paymentRequest;
-              div.innerHTML = `
-                <div style="border:1px solid #d4af37; border-radius:10px; padding:12px; background:rgba(212,175,55,0.08);">
-                  <span class="brand-eyebrow">Consultation Payment Request</span>
-                  <strong style="display:block; font-size:1.05rem; color:#f4d984; margin:4px 0;">${pr.service} — ${pr.amount}</strong>
-                  <p style="margin:6px 0; font-size:0.86rem;"><strong>UPI ID:</strong> <code>${pr.upiId}</code></p>
-                  <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">
-                    <button type="button" class="btn-secondary copy-pr-upi" data-upi="${pr.upiId}" style="padding:6px 10px; font-size:0.8rem;">Copy UPI</button>
-                    <a href="${pr.payhipUrl}" target="_blank" rel="noopener" class="btn-secondary" style="padding:6px 10px; font-size:0.8rem; text-decoration:none;">Pay via Payhip</a>
-                    ${pr.paypalInfo ? `<span style="font-size:0.8rem; color:#f4d984; align-self:center;">PayPal: ${pr.paypalInfo}</span>` : ""}
-                    <button type="button" class="btn-gold confirm-pr-btn" style="padding:6px 12px; font-size:0.8rem;">Submit Payment Proof</button>
-                  </div>
-                </div>
-              `;
-              div.querySelector(".copy-pr-upi")?.addEventListener("click", (ev) => {
-                navigator.clipboard.writeText(pr.upiId);
-                ev.target.textContent = "UPI Copied!";
-              });
-              div.querySelector(".confirm-pr-btn")?.addEventListener("click", () => {
-                openConsultationModal({
-                  chartSummary: `${pr.service} (${pr.amount})`,
-                  payhipUrl: pr.payhipUrl,
-                  paypalInfo: pr.paypalInfo
-                });
-              });
-            } else {
-              if (m.text) {
-                const textP = document.createElement("div");
-                textP.textContent = `${m.name}: ${m.text}`;
-                div.appendChild(textP);
-              } else {
-                const nameTag = document.createElement("div");
-                nameTag.textContent = `${m.name}:`;
-                div.appendChild(nameTag);
-              }
-
-              if (m.imageData) {
-                const img = document.createElement("img");
-                img.src = m.imageData;
-                img.alt = "Attached Chart";
-                img.style.maxWidth = "260px";
-                img.style.width = "100%";
-                img.style.borderRadius = "8px";
-                img.style.marginTop = "6px";
-                img.style.display = "block";
-                div.appendChild(img);
-              }
-            }
-            chatFeed.appendChild(div);
-          });
-        }
-        chatFeed.scrollTop = chatFeed.scrollHeight;
-        if (!initialLoad) playChime();
-        initialLoad = false;
-      });
-    }
-
-    syncUIState();
-
-    async function notifyNewCustomerEntered(clientName, contactHandle, firstMessage, roomId) {
-      const alertKey = `alerted_${roomId}`;
-      if (sessionStorage.getItem(alertKey)) return;
-      sessionStorage.setItem(alertKey, "true");
-
-      try {
-        await fetch("https://api.web3forms.com/submit", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Accept: "application/json" },
-          body: JSON.stringify({
-            access_key: WEB3FORMS_KEY,
-            subject: `New Client Signed In: ${clientName} - Nikita Astrology Desk`,
-            from_name: "Nikita Astrology Live Desk",
-            visitor_name: clientName,
-            contact: contactHandle,
-            first_message: firstMessage,
-            room_id: roomId,
-            live_link: window.location.href
-          })
-        });
-      } catch (err) {
-        console.warn("Web3Forms alert error:", err);
-      }
-    }
-
-    // 7. Image Attachment & Compression
-    let pendingImageData = null;
-    const imagePreviewBar = document.getElementById("imagePreviewBar");
-    const imagePreviewThumb = document.getElementById("imagePreviewThumb");
-    const chartImageInput = document.getElementById("chartImageInput");
-
-    function clearImageAttachment() {
-      pendingImageData = null;
-      chartImageInput.value = "";
-      imagePreviewBar.classList.add("hidden");
-    }
-
-    document.getElementById("removeAttachedImgBtn").addEventListener("click", clearImageAttachment);
-
-    chartImageInput.addEventListener("change", (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        const img = new Image();
-        img.onload = () => {
-          const maxDim = 900;
-          let { width, height } = img;
-          if (width > maxDim || height > maxDim) {
-            if (width > height) {
-              height = Math.round((height * maxDim) / width);
-              width = maxDim;
-            } else {
-              width = Math.round((width * maxDim) / height);
-              height = maxDim;
-            }
+        try {
+          const snap = await roomRef.get();
+          if (!snap.exists) {
+            authStatusMsg.style.color = "#ff7b7b";
+            authStatusMsg.textContent = "No account found with that Email/WhatsApp. Please click 'New Client Sign Up' above.";
+            return;
           }
-          const canvas = document.createElement("canvas");
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext("2d");
-          ctx.drawImage(img, 0, 0, width, height);
-          pendingImageData = canvas.toDataURL("image/jpeg", 0.78);
+
+          const data = snap.data();
+          if (data.pin && data.pin !== pinVal) {
+            authStatusMsg.style.color = "#ff7b7b";
+            authStatusMsg.textContent = "Incorrect PIN. Please try again.";
+            return;
+          }
+
+          const resolvedName = data.clientName || handleVal;
+          await roomRef.set({
+            status: "Online",
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          }, { merge: true });
+
+          currentClient = { name: resolvedName, handle: handleVal, roomId };
+          sessionStorage.setItem("nikita_client_user", JSON.stringify(currentClient));
+          authStatusMsg.textContent = "";
+          syncUIState();
+        } catch (err) {
+          authStatusMsg.style.color = "#ff7b7b";
+          authStatusMsg.textContent = "Sign in error: " + err.message;
+        }
+      });
+
+      // 6. Client Log Out / Switch User
+      clientLogoutBtn.addEventListener("click", () => {
+        if (unsubscribeMessages) {
+          unsubscribeMessages();
+          unsubscribeMessages = null;
+        }
+        currentClient = null;
+        activeRoomId = null;
+        sessionStorage.removeItem("nikita_client_user");
+        document.getElementById("chatMessages").innerHTML = "";
+        syncUIState();
+      });
+
+      // 7. Astrologer Login & Admin Controls
+      document.getElementById("astroLoginToggleBtn").addEventListener("click", () => {
+        if (isAstrologer) {
+          astrologerAdminBar.classList.toggle("hidden");
+        } else {
+          astroLoginModal.classList.remove("hidden");
+          document.getElementById("astroPasswordInput").focus();
+        }
+      });
+
+      document.getElementById("closeAstroLoginBtn").addEventListener("click", () => {
+        astroLoginModal.classList.add("hidden");
+      });
+
+      document.getElementById("astroLoginForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const pw = document.getElementById("astroPasswordInput").value.trim();
+        if (pw === ASTROLOGER_PASSCODE) {
+          isAstrologer = true;
+          sessionStorage.setItem("nikita_astro_auth", "true");
+          document.getElementById("astroPasswordInput").value = "";
+          document.getElementById("astroLoginError").textContent = "";
+          astroLoginModal.classList.add("hidden");
+          syncUIState();
+        } else {
+          document.getElementById("astroLoginError").textContent = "Incorrect passcode.";
+        }
+      });
+
+      document.getElementById("astroLogoutBtn").addEventListener("click", () => {
+        isAstrologer = false;
+        activeRoomId = currentClient ? currentClient.roomId : null;
+        sessionStorage.removeItem("nikita_astro_auth");
+        syncUIState();
+      });
+
+      function listenToAllRooms() {
+        if (!db) return;
+        if (unsubscribeRooms) unsubscribeRooms();
+        const roomsContainer = document.getElementById("activeRoomsList");
+        let initialRoomsLoad = true;
+
+        unsubscribeRooms = db.collection("consultations").onSnapshot((snap) => {
+          roomsContainer.innerHTML = "";
+          if (snap.empty) {
+            roomsContainer.innerHTML = `<span class="muted-text">No client rooms yet.</span>`;
+            return;
+          }
+
+          const docs = [];
+          snap.forEach((docSnap) => {
+            docs.push({ id: docSnap.id, ...docSnap.data() });
+          });
+
+          docs.sort((a, b) => {
+            const ta = a.updatedAt && a.updatedAt.toMillis ? a.updatedAt.toMillis() : 0;
+            const tb = b.updatedAt && b.updatedAt.toMillis ? b.updatedAt.toMillis() : 0;
+            return tb - ta;
+          });
+
+          docs.forEach((r) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = r.id === activeRoomId ? "btn-gold" : "btn-secondary";
+            const labelName = r.clientName || r.name || "Client";
+            const handleTag = r.contactHandle ? ` (${r.contactHandle})` : "";
+            btn.textContent = `${labelName}${handleTag} • ${r.status || "Saved"}`;
+            btn.addEventListener("click", () => {
+              activeRoomId = r.id;
+              activeChatArea.classList.remove("hidden");
+              subscribeToRoom(activeRoomId);
+              listenToAllRooms();
+              switchTab("chatTab");
+            });
+            roomsContainer.appendChild(btn);
+          });
+
+          if (!initialRoomsLoad) playChime();
+          initialRoomsLoad = false;
+        }, (err) => {
+          roomsContainer.innerHTML = `<span style="color:#ff7b7b;">Firestore error: ${err.message}</span>`;
+        });
+      }
+
+      // 8. Astrologer Payment Request Composer
+      openPayChatBtn.addEventListener("click", () => {
+        if (isAstrologer) {
+          astrologerAdminBar.classList.remove("hidden");
+          document.getElementById("reqAmountInput").focus();
+        } else {
+          openConsultationModal();
+        }
+      });
+
+      openPayHeaderBtn.addEventListener("click", () => {
+        if (isAstrologer) {
+          astrologerAdminBar.classList.remove("hidden");
+          document.getElementById("reqAmountInput").focus();
+        } else {
+          openConsultationModal();
+        }
+      });
+
+      document.getElementById("openPayAboutBtn").addEventListener("click", () => openConsultationModal());
+
+      document.getElementById("inlinePaymentRequestForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!activeRoomId) {
+          alert("Please click a client's room button above before sending a payment request.");
+          return;
+        }
+        const amount = document.getElementById("reqAmountInput").value.trim();
+        const service = document.getElementById("reqServiceInput").value.trim();
+        const payhipUrl = document.getElementById("reqPayhipInput").value.trim() || DEFAULT_PAYHIP_URL;
+        const paypalInput = document.getElementById("reqPaypalInput").value.trim();
+
+        try {
+          const roomRef = db.collection("consultations").doc(activeRoomId);
+          await roomRef.set({
+            lastMessage: `Payment requested: ${amount}`,
+            status: "Payment Requested",
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          }, { merge: true });
+
+          await roomRef.collection("messages").add({
+            name: "Nikita (Astrologer)",
+            text: `Payment Request (${amount}): ${service}`,
+            sender: "astrologer",
+            paymentRequest: {
+              amount,
+              service,
+              upiId: DEFAULT_UPI_ID,
+              payhipUrl,
+              paypalInfo: paypalInput || null
+            },
+            createdAt: firebase.firestore.FieldValue.serverTimestamp()
+          });
+
+          document.getElementById("reqAmountInput").value = "";
+          document.getElementById("reqServiceInput").value = "";
+          switchTab("chatTab");
+        } catch (err) {
+          alert("Failed to send payment request: " + err.message);
+        }
+      });
+
+      // 9. Client Payment Modal
+      const paymentModal = document.getElementById("paymentModal");
+      const bookingMetaField = document.getElementById("bookingMetaField");
+      const modalContextNote = document.getElementById("modalContextNote");
+
+      function openConsultationModal(context = {}) {
+        const summary = context.drawnCard
+          ? `Tarot Follow-Up: ${context.drawnCard}`
+          : context.chartSummary || "Detailed Astrology & Tarot Consultation";
+        bookingMetaField.value = summary;
+        modalContextNote.textContent = summary;
+
+        if (context.payhipUrl) {
+          document.getElementById("modalPayhipLink").href = context.payhipUrl;
+        }
+        if (context.paypalInfo) {
+          const ppLink = document.getElementById("modalPaypalLink");
+          ppLink.classList.remove("hidden");
+          ppLink.href = context.paypalInfo.startsWith("http")
+            ? context.paypalInfo
+            : `https://www.paypal.com/paypalme/${context.paypalInfo}`;
+        }
+        paymentModal.classList.remove("hidden");
+      }
+
+      document.getElementById("closeModalBtn").addEventListener("click", () => paymentModal.classList.add("hidden"));
+
+      document.getElementById("copyUpiBtn").addEventListener("click", () => {
+        navigator.clipboard.writeText(DEFAULT_UPI_ID);
+        document.getElementById("copyUpiBtn").textContent = "Copied!";
+        setTimeout(() => (document.getElementById("copyUpiBtn").textContent = "Copy UPI"), 2000);
+      });
+
+      document.getElementById("bookingAlertForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const statusEl = document.getElementById("bookingStatus");
+        statusEl.textContent = "Sending confirmation alert...";
+        const formData = new FormData(e.target);
+        const res = await fetch("https://api.web3forms.com/submit", { method: "POST", body: formData });
+        const data = await res.json();
+        if (data.success) {
+          playChime();
+          statusEl.textContent = "Confirmed! Nikita has been alerted. Switching you to Live Chat...";
+          setTimeout(() => {
+            paymentModal.classList.add("hidden");
+            switchTab("chatTab");
+          }, 1200);
+        } else {
+          statusEl.textContent = "Could not send alert—please try again.";
+        }
+      });
+
+      // 10. Live Chat Feed Listener
+      const chatFeed = document.getElementById("chatMessages");
+
+      function subscribeToRoom(roomId) {
+        if (!roomId || !db) return;
+        if (unsubscribeMessages) unsubscribeMessages();
+        document.getElementById("chatRoomLabel").textContent = `Private Room: ${roomId.replace("user_", "")} • Live`;
+        let initialLoad = true;
+
+        unsubscribeMessages = db.collection("consultations").doc(roomId)
+          .collection("messages")
+          .orderBy("createdAt", "asc")
+          .limit(150)
+          .onSnapshot((snap) => {
+            chatFeed.innerHTML = "";
+            if (snap.empty) {
+              chatFeed.innerHTML = `<div class="msg msg-astro">Private consultation room active. Send a message or natal chart below.</div>`;
+            } else {
+              snap.forEach((docSnap) => {
+                const m = docSnap.data();
+                const div = document.createElement("div");
+                div.className = `msg ${m.sender === "astrologer" ? "msg-astro" : "msg-client"}`;
+
+                if (m.paymentRequest) {
+                  const pr = m.paymentRequest;
+                  div.innerHTML = `
+                    <div style="border:1px solid #d4af37; border-radius:10px; padding:12px; background:rgba(212,175,55,0.08);">
+                      <span class="brand-eyebrow">Consultation Payment Request</span>
+                      <strong style="display:block; font-size:1.05rem; color:#f4d984; margin:4px 0;">${pr.service} — ${pr.amount}</strong>
+                      <p style="margin:6px 0; font-size:0.86rem;"><strong>UPI ID:</strong> <code>${pr.upiId}</code></p>
+                      <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">
+                        <button type="button" class="btn-secondary copy-pr-upi" data-upi="${pr.upiId}" style="padding:6px 10px; font-size:0.8rem;">Copy UPI</button>
+                        <a href="${pr.payhipUrl}" target="_blank" rel="noopener" class="btn-secondary" style="padding:6px 10px; font-size:0.8rem; text-decoration:none;">Pay via Payhip</a>
+                        ${pr.paypalInfo ? `<span style="font-size:0.8rem; color:#f4d984; align-self:center;">PayPal: ${pr.paypalInfo}</span>` : ""}
+                        <button type="button" class="btn-gold confirm-pr-btn" style="padding:6px 12px; font-size:0.8rem;">Submit Payment Proof</button>
+                      </div>
+                    </div>
+                  `;
+                  const copyBtn = div.querySelector(".copy-pr-upi");
+                  if (copyBtn) {
+                    copyBtn.addEventListener("click", (ev) => {
+                      navigator.clipboard.writeText(pr.upiId);
+                      ev.target.textContent = "UPI Copied!";
+                    });
+                  }
+                  const confirmBtn = div.querySelector(".confirm-pr-btn");
+                  if (confirmBtn) {
+                    confirmBtn.addEventListener("click", () => {
+                      openConsultationModal({
+                        chartSummary: `${pr.service} (${pr.amount})`,
+                        payhipUrl: pr.payhipUrl,
+                        paypalInfo: pr.paypalInfo
+                      });
+                    });
+                  }
+                } else {
+                  const textP = document.createElement("div");
+                  textP.textContent = m.text ? `${m.name}: ${m.text}` : `${m.name}:`;
+                  div.appendChild(textP);
+
+                  if (m.imageData) {
+                    const img = document.createElement("img");
+                    img.src = m.imageData;
+                    img.alt = "Attached Chart";
+                    img.style.maxWidth = "260px";
+                    img.style.width = "100%";
+                    img.style.borderRadius = "8px";
+                    img.style.marginTop = "6px";
+                    img.style.display = "block";
+                    div.appendChild(img);
+                  }
+                }
+                chatFeed.appendChild(div);
+              });
+            }
+            chatFeed.scrollTop = chatFeed.scrollHeight;
+            if (!initialLoad) playChime();
+            initialLoad = false;
+          });
+      }
+
+      syncUIState();
+
+      async function notifyNewCustomerEntered(clientName, contactHandle, firstMessage, roomId) {
+        const alertKey = `alerted_${roomId}`;
+        if (sessionStorage.getItem(alertKey)) return;
+        sessionStorage.setItem(alertKey, "true");
+
+        try {
+          await fetch("https://api.web3forms.com/submit", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Accept: "application/json" },
+            body: JSON.stringify({
+              access_key: WEB3FORMS_KEY,
+              subject: `New Client Signed In: ${clientName} - Nikita Astrology Desk`,
+              from_name: "Nikita Astrology Live Desk",
+              visitor_name: clientName,
+              contact: contactHandle,
+              first_message: firstMessage,
+              room_id: roomId,
+              live_link: window.location.href
+            })
+          });
+        } catch (err) {
+          console.warn("Web3Forms alert error:", err);
+        }
+      }
+
+      // 11. Camera / Image Attachment & Compression
+      let pendingImageData = null;
+      const imagePreviewBar = document.getElementById("imagePreviewBar");
+      const imagePreviewThumb = document.getElementById("imagePreviewThumb");
+      const chartImageInput = document.getElementById("chartImageInput");
+
+      function clearImageAttachment() {
+        pendingImageData = null;
+        chartImageInput.value = "";
+        imagePreviewBar.classList.add("hidden");
+      }
+
+      document.getElementById("removeAttachedImgBtn").addEventListener("click", clearImageAttachment);
+
+      chartImageInput.addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 900;
+            let width = img.width;
+            let height = img.height;
+            if (width > maxDim || height > maxDim) {
+              if (width > height) {
+                height = Math.round((height * maxDim) / width);
+                width = maxDim;
+              } else {
+                width = Math.round((width * maxDim) / height);
+                height = maxDim;
+              }
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, width, height);
+            pendingImageData = canvas.toDataURL("image/jpeg", 0.78);
+            imagePreviewThumb.src = pendingImageData;
+            imagePreviewBar.classList.remove("hidden");
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+
+      // 12. Send Chat Message / Image
+      document.getElementById("chatForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!activeRoomId) {
+          alert("Please sign up, sign in, or select a client room first.");
+          return;
+        }
+        const name = isAstrologer ? "Nikita (Astrologer)" : (currentClient ? currentClient.name : "Client");
+        const text = document.getElementById("chatInput").value.trim();
+        if (!text && !pendingImageData) return;
+
+        document.getElementById("chatInput").value = "";
+        const imgPayload = pendingImageData;
+        clearImageAttachment();
+
+        try {
+          const roomRef = db.collection("consultations").doc(activeRoomId);
+          const roomUpdate = {
+            lastMessage: text || "Chart image attached",
+            status: isAstrologer ? "Astrologer Replied" : "Active",
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          };
+          if (!isAstrologer && currentClient) {
+            roomUpdate.clientName = currentClient.name;
+            roomUpdate.contactHandle = currentClient.handle;
+          }
+
+          await roomRef.set(roomUpdate, { merge: true });
+
+          await roomRef.collection("messages").add({
+            name,
+            text,
+            imageData: imgPayload || null,
+            sender: isAstrologer ? "astrologer" : "client",
+            createdAt: firebase.firestore.FieldValue.serverTimestamp()
+          });
+
+          if (!isAstrologer && currentClient) {
+            notifyNewCustomerEntered(currentClient.name, currentClient.handle, text || "(Attached Chart Image)", activeRoomId);
+          }
+        } catch (err) {
+          alert("Message could not be sent: " + err.message);
+        }
+      });
+
+      // 13. Natal Chart & Tarot Handlers (Loaded Dynamically on Demand)
+      let latestChartSummary = "";
+      async function resolveCityData(city) {
+        const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1`);
+        const data = await res.json();
+        if (data.results && data.results.length) {
+          const place = data.results[0];
+          const tzRes = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${place.latitude}&longitude=${place.longitude}&current=temperature_2m&timezone=auto`);
+          const tzData = await tzRes.json();
+          return {
+            name: `${place.name}, ${place.country}`,
+            lat: place.latitude,
+            lon: place.longitude,
+            utcOffsetSec: tzData.utc_offset_seconds ?? 0,
+            timezone: tzData.timezone || "UTC"
+          };
+        }
+        return null;
+      }
+
+      document.getElementById("lookupCityBtn").addEventListener("click", async () => {
+        const city = document.getElementById("birthCity").value.trim();
+        if (!city) return;
+        const hint = document.getElementById("cityCoordsDisplay");
+        hint.textContent = "Searching city & timezone...";
+        const info = await resolveCityData(city);
+        if (info) {
+          document.getElementById("birthLat").value = info.lat;
+          document.getElementById("birthLon").value = info.lon;
+          document.getElementById("birthUtcOffsetSec").value = info.utcOffsetSec;
+          const hrs = (info.utcOffsetSec / 3600).toFixed(2);
+          hint.textContent = `${info.name} | ${info.timezone} (UTC ${hrs >= 0 ? "+" + hrs : hrs}h)`;
+        } else {
+          hint.textContent = "City not found—try a major nearby city.";
+        }
+      });
+
+      document.getElementById("birthForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        try {
+          const mod = await import("/js/astrologyEngine.js");
+          const dateStr = document.getElementById("birthDate").value;
+          const timeStr = document.getElementById("birthTime").value;
+          const lat = parseFloat(document.getElementById("birthLat").value);
+          const lon = parseFloat(document.getElementById("birthLon").value);
+          const utcOffsetSec = parseFloat(document.getElementById("birthUtcOffsetSec").value) || 0;
+
+          const [year, month, day] = dateStr.split("-").map(Number);
+          const [hour, minute] = timeStr.split(":").map(Number);
+          const trueBirthUTC = new Date(Date.UTC(year, month - 1, day, hour, minute, 0) - utcOffsetSec * 1000);
+          const chart = mod.generateFullChart(trueBirthUTC, lat, lon);
+
+          document.getElementById("vedicTransitText").textContent = chart.shortTransitForecasts.vedicGochar;
+          document.getElementById("westernTransitText").textContent = chart.shortTransitForecasts.westernTransit;
+          document.getElementById("ascSummary").innerHTML = `
+            <strong>Vedic Lagna:</strong> ${chart.ascendant.vedic} (${chart.ascendant.nakshatra.name} P${chart.ascendant.nakshatra.pada})<br/>
+            <strong>Western Ascendant:</strong> ${chart.ascendant.western}<br/>
+            <strong>D9 Lagna:</strong> ${chart.ascendant.navamsa.sign} (${chart.ascendant.navamsa.nakshatra})
+          `;
+          const rBreakdown = Object.entries(chart.rashmiBala.breakdown).map(([p, val]) => `${p}: ${val}`).join(" • ");
+          document.getElementById("rashmiSummary").innerHTML = `<strong>Total Rashmi Bala:</strong> ${chart.rashmiBala.totalRashmi} / ${chart.rashmiBala.maxPossible}<br/><small>${rBreakdown}</small>`;
+          document.getElementById("rajaYogaList").innerHTML = chart.rajaYogas.map(y => `<li>${y}</li>`).join("");
+
+          document.getElementById("planetTableBody").innerHTML = Object.entries(chart.planets).map(([name, p]) => {
+            const vargottama = p.sign === p.navamsa.sign ? `<span class="badge-varg">Vargottama</span>` : "";
+            return `
+              <tr>
+                <td><strong>${name}</strong> ${p.isRetrograde ? "(R)" : ""}</td>
+                <td>${p.westernSign} ${p.westernDegree}°</td>
+                <td>${p.sign} ${p.degree}° (H${p.rashiHouse})</td>
+                <td>House ${p.chalitHouse}</td>
+                <td>${p.nakshatra.name} P${p.nakshatra.pada}<br/><small>Yoni: ${p.nakshatra.yoni} | ${p.nakshatra.gana}</small></td>
+                <td>${p.navamsa.sign} ${p.navamsa.degree}° ${vargottama}<br/><small>D9 Nak: ${p.navamsa.nakshatra} P${p.navamsa.pada}</small></td>
+              </tr>
+            `;
+          }).join("");
+
+          latestChartSummary = `Vedic Lagna: ${chart.ascendant.vedic}, Moon: ${chart.planets.Moon.sign}`;
+          document.getElementById("astroResults").classList.remove("hidden");
+        } catch (err) {
+          alert("Chart calculator error: " + err.message);
+        }
+      });
+
+      document.getElementById("askChartBtn").addEventListener("click", () => {
+        openConsultationModal({ chartSummary: latestChartSummary });
+      });
+
+      document.getElementById("drawTarotBtn").addEventListener("click", async () => {
+        try {
+          const mod = await import("/js/tarot72.js");
+          mod.drawModernTarotCard("tarotResultContainer", (bookingData) => openConsultationModal(bookingData));
+        } catch (err) {
+          alert("Tarot module error: " + err.message);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
