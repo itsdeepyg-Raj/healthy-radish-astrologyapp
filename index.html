@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Nikita Astrology Live Desk — Consultations, Natal Charts & 72-Card Tarot</title>
+  <title>Nikita Astrology Live Desk — Consultations, Remedies, Live Transits & 72-Card Tarot</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500;6..96,700&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet" />
@@ -13,6 +13,9 @@
   <!-- Firebase Compat SDKs (Synchronous UMD scripts so UI buttons NEVER freeze) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <!-- EmailJS Browser SDK (Sends automated email alerts when Nikita replies) -->
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
 
   <style>
     .hidden { display: none !important; }
@@ -47,6 +50,46 @@
       grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
       gap: 10px;
     }
+    .hero-bio-strip {
+      background: linear-gradient(135deg, rgba(212, 175, 55, 0.12), rgba(22, 17, 41, 0.92));
+      border: 1px solid rgba(212, 175, 55, 0.35);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+    }
+    .transit-pill-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .transit-pill {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(212, 175, 55, 0.25);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.83rem;
+    }
+    .remedy-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+    .remedy-card {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(212, 175, 55, 0.3);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .remedy-card h3 {
+      margin: 4px 0 8px;
+      color: #f4d984;
+      font-size: 1.08rem;
+    }
   </style>
 </head>
 <body>
@@ -63,9 +106,11 @@
 
   <nav class="main-tabs" role="tablist">
     <button type="button" class="tab-btn active" data-tab="chatTab">Live Consultation Chat</button>
-    <button type="button" class="tab-btn" data-tab="aboutTab">About Nikita</button>
-    <button type="button" class="tab-btn" data-tab="astroTab">Natal & Transits</button>
+    <button type="button" class="tab-btn" data-tab="transitsTab">Current Transits</button>
+    <button type="button" class="tab-btn" data-tab="remediesTab">Remedies & Crystals</button>
+    <button type="button" class="tab-btn" data-tab="astroTab">Natal Calculator</button>
     <button type="button" class="tab-btn" data-tab="tarotTab">Free 72-Card Tarot</button>
+    <button type="button" class="tab-btn" data-tab="aboutTab">About Nikita</button>
   </nav>
 
   <main class="container">
@@ -87,24 +132,55 @@
       <!-- ASTROLOGER PAYMENT REQUEST COMPOSER -->
       <div style="border-top:1px solid rgba(212,175,55,0.35); padding-top:12px; margin-top:10px;">
         <strong style="color:#f4d984; font-size:0.9rem; display:block; margin-bottom:8px;">
-          Ask Selected Client for Payment (Sends UPI / Payhip / PayPal Card in Chat):
+          Ask Selected Client for Payment (Sends UPI / Payhip / PayPal Card in Chat & Emails Client):
         </strong>
         <form id="inlinePaymentRequestForm" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:8px;">
           <input type="text" id="reqAmountInput" placeholder="Fee (e.g. ₹999 or $25)" required />
           <input type="text" id="reqServiceInput" placeholder="Service (e.g. Love & Dasha Reading)" required />
           <input type="url" id="reqPayhipInput" value="https://payhip.com/b/fmhKj" placeholder="Payhip Link" />
-          <input type="text" id="reqPaypalInput" placeholder="PayPal Email or PayPal.Me Link" />
+          <input type="text" id="reqPaypalInput" value="aishwaryagharat@gmail.com" placeholder="PayPal Email" />
           <button type="submit" class="btn-gold">Send Payment Request</button>
         </form>
       </div>
     </section>
 
-    <!-- TAB 1: LIVE CONSULTATION CHAT -->
+    <!-- TAB 1: LIVE CONSULTATION CHAT + SHORT BIO + LIVE TRANSIT SNAPSHOT -->
     <section id="chatTab" class="tab-panel active">
+      <!-- SHORT BIO ON MAIN SIGN-UP PAGE -->
+      <div class="hero-bio-strip">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px;">
+          <div style="flex:1; min-width:240px;">
+            <span class="brand-eyebrow">10+ Years Experience • Former Kasamba Advisor • Author</span>
+            <h2 style="margin:2px 0 6px; font-size:1.25rem;">Consult with Nikita — Vedic & Western Astrologer, Tarot Reader & Crystal Healer</h2>
+            <p style="margin:0; font-size:0.9rem; line-height:1.55;">
+              Specializing in <strong>Relationship & Synastry Guidance, Career Timing, Dasha Analysis, Manifestation & Planetary Remedies</strong>. Author of <em>Scorpio Man: Love, Lust and Obsession</em>.
+            </p>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn-secondary jump-tab-btn" data-target="remediesTab" style="font-size:0.82rem;">Explore Remedies</button>
+            <button type="button" class="btn-secondary jump-tab-btn" data-target="transitsTab" style="font-size:0.82rem;">Full Live Transits</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- LIVE CURRENT TRANSITS PREVIEW ON MAIN SIGN-UP PAGE -->
+      <div class="card-panel" style="margin-bottom:12px; padding:14px 16px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+          <div>
+            <span class="brand-eyebrow" id="liveTransitDateLabel">Live Sky Today</span>
+            <strong style="color:#f4d984; display:block;">Current Planetary Transits (Vedic Sidereal & Western Tropical)</strong>
+          </div>
+          <button type="button" class="btn-secondary jump-tab-btn" data-target="transitsTab" style="padding:5px 10px; font-size:0.8rem;">View All 9 Planets →</button>
+        </div>
+        <div id="homeLiveTransitsGrid" class="transit-pill-grid">
+          <div class="transit-pill">Calculating live sky positions...</div>
+        </div>
+      </div>
+
       <div class="card-panel chat-shell">
         <div class="chat-top">
           <div>
-            <h3>Live Consultation Desk</h3>
+            <h3>Private Live Consultation Room</h3>
             <span id="chatRoomLabel" class="status-dot">Sign up or sign in below to open your private room</span>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -123,7 +199,7 @@
           <!-- FORM A: NEW CLIENT SIGN UP -->
           <form id="clientSignUpForm" class="auth-grid">
             <input type="text" id="signUpName" placeholder="Your Full Name" required />
-            <input type="text" id="signUpHandle" placeholder="Email or WhatsApp Number" required />
+            <input type="text" id="signUpHandle" placeholder="Email Address (for reply alerts) or WhatsApp" required />
             <input type="password" id="signUpPin" placeholder="Create a 4-Digit PIN" required />
             <button type="submit" id="signUpSubmitBtn" class="btn-gold">Create Account & Enter Chat</button>
           </form>
@@ -136,7 +212,7 @@
           </form>
 
           <p id="authStatusMsg" class="muted-text" style="margin:8px 0 0; font-size:0.84rem;">
-            Each client account gets one permanent private room so your chat history never mixes with anyone else.
+            Sign up with your email address to get automatic email notifications whenever Nikita replies to your private room.
           </p>
         </div>
 
@@ -166,33 +242,115 @@
       </div>
     </section>
 
-    <!-- TAB 2: ABOUT NIKITA -->
-    <section id="aboutTab" class="tab-panel">
-      <div class="card-panel">
-        <span class="brand-eyebrow">10+ Years of Experience • Former Kasamba Advisor</span>
-        <h2>About Nikita</h2>
-        <p>
-          Welcome! I am <strong>Nikita</strong>, an experienced practitioner specializing in <strong>Western Astrology, Vedic Astrology, Tarot Reading, Numerology, Gemology,</strong> and <strong>Crystal Healing</strong> with over <strong>10+ years of experience</strong> guiding clients worldwide.
+    <!-- TAB 2: LIVE CURRENT TRANSITS (AUTO-UPDATES DAILY IN REAL TIME) -->
+    <section id="transitsTab" class="tab-panel">
+      <div class="card-panel highlight-gold">
+        <span class="brand-eyebrow" id="fullTransitTimestamp">Real-Time Ephemeris Calculation</span>
+        <h2>Current Planetary Transits (Gochar & Tropical Sky)</h2>
+        <p class="muted-text">
+          Automatically updates every day based on exact astronomical longitudes—comparing Indian Vedic Sidereal (Lahiri Ayanamsa) and Western Tropical positions, Nakshatras, and retrograde status.
         </p>
-        <p>
-          I specialize in <strong>Relationship Advice, Synastry, Twin Flame & Karmic Compatibility, Career Timing, and Dasha Analysis</strong>, having previously consulted on the <strong>Kasamba</strong> platform.
-        </p>
-        <div class="mini-box" style="margin:16px 0;">
-          <strong>Published Author & Community Insights:</strong>
-          <ul style="margin:8px 0 0; padding-left:18px; line-height:1.65;">
-            <li>Author of <em><strong>Scorpio Man: Love, Lust and Obsession</strong></em> (published on Amazon in eBook & Print).</li>
-            <li>Read my astrology & relationship posts on Reddit: <a href="https://www.reddit.com/user/Healthy-Radish-3769/" target="_blank" rel="noopener" style="color:#f4d984;">u/Healthy-Radish-3769</a></li>
-            <li>Direct UPI (India): <code>9833801919@mbkns</code></li>
-          </ul>
+        <div class="table-scroll" style="margin-top:14px;">
+          <table class="astro-table">
+            <thead>
+              <tr>
+                <th>Planet / Graha</th>
+                <th>Vedic Sidereal (Lahiri)</th>
+                <th>Vedic Nakshatra & Pada</th>
+                <th>Western Tropical</th>
+                <th>Motion</th>
+              </tr>
+            </thead>
+            <tbody id="liveTransitsTableBody"></tbody>
+          </table>
         </div>
-        <div style="display:flex; gap:10px; flex-wrap:wrap;">
-          <button type="button" id="openPayAboutBtn" class="btn-gold">Book a Paid Consultation</button>
-          <button type="button" id="goToChatFromAboutBtn" class="btn-secondary">Message in Live Chat</button>
+        <div class="cta-strip" style="margin-top:16px;">
+          <span>Want to know how today's transits impact your Moon sign, Lagna, or relationship?</span>
+          <button type="button" class="btn-gold jump-tab-btn" data-target="chatTab">Ask Nikita in Live Chat</button>
         </div>
       </div>
     </section>
 
-    <!-- TAB 3: WESTERN & VEDIC NATAL + TRANSITS -->
+    <!-- TAB 3: REMEDIES, MANIFESTATION & CRYSTAL THERAPY -->
+    <section id="remediesTab" class="tab-panel">
+      <div class="card-panel">
+        <span class="brand-eyebrow">Personalized Vedic, Lal Kitab, Switchword & Crystal Protocols</span>
+        <h2>Astrological Remedies & Crystal Therapy</h2>
+        <p class="muted-text">
+          Every remedy is customized after checking your birth chart, current Mahadasha/Antardasha, and active planetary transits—combining practical Vedic rituals, charity (Daan), mantra/switchword alignment, and authentic crystal healing.
+        </p>
+
+        <div class="remedy-grid">
+          <div class="remedy-card">
+            <div>
+              <span class="brand-eyebrow">Wealth & Prosperity</span>
+              <h3>Financial Abundance Remedies</h3>
+              <p class="muted-text" style="font-size:0.88rem; line-height:1.55;">
+                Targeted Jupiter (Guru) and Venus (Shukra) strengthening, 2nd & 11th house block removal, Sri Suktam / Lakshmi prosperity rituals, money bowls, and abundance switchword codes to attract steady cash flow and career growth.
+              </p>
+            </div>
+            <button type="button" class="btn-secondary remedy-inquire-btn" data-remedy="Financial Abundance Remedies" style="margin-top:12px;">Request Abundance Remedy</button>
+          </div>
+
+          <div class="remedy-card">
+            <div>
+              <span class="brand-eyebrow">Love • Money • Health</span>
+              <h3>Manifestation Coaching & Rituals</h3>
+              <p class="muted-text" style="font-size:0.88rem; line-height:1.55;">
+                Custom lunar-phase manifestation protocols, scripting, candle & bay-leaf intention rituals, and subconscious block clearing tailored for <strong>harmonious love & marriage, financial breakthroughs, and vibrant health</strong>.
+              </p>
+            </div>
+            <button type="button" class="btn-secondary remedy-inquire-btn" data-remedy="Manifestation (Love, Money & Health)" style="margin-top:12px;">Request Manifestation Plan</button>
+          </div>
+
+          <div class="remedy-card">
+            <div>
+              <span class="brand-eyebrow">Karmic Nodes</span>
+              <h3>Rahu & Ketu Remedies</h3>
+              <p class="muted-text" style="font-size:0.88rem; line-height:1.55;">
+                Relief from sudden confusion, overthinking, anxiety, obsession, or karmic relationship turbulence during Rahu/Ketu Dasha or transit over natal Moon/Ascendant—using Durga/Ganesha grounding practices and safe elemental pacification.
+              </p>
+            </div>
+            <button type="button" class="btn-secondary remedy-inquire-btn" data-remedy="Rahu & Ketu Remedies" style="margin-top:12px;">Request Rahu-Ketu Remedy</button>
+          </div>
+
+          <div class="remedy-card">
+            <div>
+              <span class="brand-eyebrow">Mars / Kuja Dosha</span>
+              <h3>Mangal (Mars) Remedies</h3>
+              <p class="muted-text" style="font-size:0.88rem; line-height:1.55;">
+                Harmonizing Manglik / Kuja Dosha in marriage, cooling temper and relationship friction, and channeling Mars energy productively for property, courage, and vitality through Hanuman remedies and Tuesday charity.
+              </p>
+            </div>
+            <button type="button" class="btn-secondary remedy-inquire-btn" data-remedy="Mangal (Mars) Remedies" style="margin-top:12px;">Request Mangal Remedy</button>
+          </div>
+
+          <div class="remedy-card">
+            <div>
+              <span class="brand-eyebrow">Shani Sade Sati & Dhaiya</span>
+              <h3>Saturn (Shani) Remedies</h3>
+              <p class="muted-text" style="font-size:0.88rem; line-height:1.55;">
+                Practical, disciplined karma-alignment remedies for Sade Sati, Kantak Shani, or Saturn Mahadasha—easing career delays, loneliness, and heavy responsibilities through Saturday service, Shani Stotram, and grounding routines.
+              </p>
+            </div>
+            <button type="button" class="btn-secondary remedy-inquire-btn" data-remedy="Saturn (Shani) Remedies" style="margin-top:12px;">Request Saturn Remedy</button>
+          </div>
+
+          <div class="remedy-card">
+            <div>
+              <span class="brand-eyebrow">Gemology & Energy Healing</span>
+              <h3>Crystal Therapy & Gemstone Guidance</h3>
+              <p class="muted-text" style="font-size:0.88rem; line-height:1.55;">
+                Personalized crystal prescriptions (Rose Quartz, Citrine, Pyrite, Black Tourmaline, Amethyst, Green Aventurine) and Vedic birthstone compatibility checks—including cleansing, charging, and wearing instructions.
+              </p>
+            </div>
+            <button type="button" class="btn-secondary remedy-inquire-btn" data-remedy="Crystal Therapy & Gemology" style="margin-top:12px;">Request Crystal Consultation</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: WESTERN & VEDIC NATAL + TRANSITS CALCULATOR -->
     <section id="astroTab" class="tab-panel">
       <div class="card-panel">
         <h2>Western & Vedic Natal + Transit Calculator</h2>
@@ -274,7 +432,7 @@
       </div>
     </section>
 
-    <!-- TAB 4: FREE 72-CARD MODERN TAROT -->
+    <!-- TAB 5: FREE 72-CARD MODERN TAROT -->
     <section id="tarotTab" class="tab-panel">
       <div class="card-panel text-center">
         <h2>72-Card Modern Oracle Tarot</h2>
@@ -283,9 +441,35 @@
       </div>
       <div id="tarotResultContainer"></div>
     </section>
+
+    <!-- TAB 6: ABOUT NIKITA -->
+    <section id="aboutTab" class="tab-panel">
+      <div class="card-panel">
+        <span class="brand-eyebrow">10+ Years of Experience • Former Kasamba Advisor</span>
+        <h2>About Nikita</h2>
+        <p>
+          Welcome! I am <strong>Nikita</strong>, an experienced practitioner specializing in <strong>Western Astrology, Vedic Astrology, Tarot Reading, Numerology, Gemology,</strong> and <strong>Crystal Healing</strong> with over <strong>10+ years of experience</strong> guiding clients worldwide.
+        </p>
+        <p>
+          I specialize in <strong>Relationship Advice, Synastry, Twin Flame & Karmic Compatibility, Career Timing, Dasha Analysis, and Personalized Planetary & Crystal Remedies</strong>, having previously consulted on the <strong>Kasamba</strong> platform.
+        </p>
+        <div class="mini-box" style="margin:16px 0;">
+          <strong>Published Author & Community Insights:</strong>
+          <ul style="margin:8px 0 0; padding-left:18px; line-height:1.65;">
+            <li>Author of <em><strong>Scorpio Man: Love, Lust and Obsession</strong></em> (published on Amazon in eBook & Print).</li>
+            <li>Read my astrology & relationship posts on Reddit: <a href="https://www.reddit.com/user/Healthy-Radish-3769/" target="_blank" rel="noopener" style="color:#f4d984;">u/Healthy-Radish-3769</a></li>
+            <li>Direct UPI (India): <code>9833801919@mbkns</code> • PayPal: <code>aishwaryagharat@gmail.com</code></li>
+          </ul>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button type="button" id="openPayAboutBtn" class="btn-gold">Book a Paid Consultation</button>
+          <button type="button" id="goToChatFromAboutBtn" class="btn-secondary">Message in Live Chat</button>
+        </div>
+      </div>
+    </section>
   </main>
 
-  <!-- ASTROLOGER LOGIN MODAL (NO PASSCODE SHOWN IN PLACEHOLDER) -->
+  <!-- ASTROLOGER LOGIN MODAL -->
   <div id="astroLoginModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-card">
       <button type="button" id="closeAstroLoginBtn" class="modal-close" aria-label="Close">&times;</button>
@@ -315,9 +499,9 @@
         <button type="button" id="copyUpiBtn" class="btn-secondary">Copy UPI</button>
       </div>
 
-      <div style="display:flex; gap:8px; margin-bottom:14px;">
+      <div style="display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap;">
         <a id="modalPayhipLink" href="https://payhip.com/b/fmhKj" target="_blank" rel="noopener" class="btn-secondary" style="flex:1; text-align:center; text-decoration:none;">Pay via Payhip</a>
-        <a id="modalPaypalLink" href="https://www.paypal.com" target="_blank" rel="noopener" class="btn-secondary hidden" style="flex:1; text-align:center; text-decoration:none;">Pay via PayPal</a>
+        <a id="modalPaypalLink" href="https://www.paypal.com/cgi-bin/webscr?cmd=_xclick&business=aishwaryagharat%40gmail.com&currency_code=USD" target="_blank" rel="noopener" class="btn-secondary" style="flex:1; text-align:center; text-decoration:none;">Pay via PayPal</a>
       </div>
 
       <form id="bookingAlertForm" class="booking-form">
@@ -334,13 +518,19 @@
     </div>
   </div>
 
-  <!-- SYNCHRONOUS SCRIPT BLOCK (GUARANTEES EVERY BUTTON WORKS IMMEDIATELY) -->
+  <!-- SYNCHRONOUS SCRIPT BLOCK -->
   <script>
     (function () {
+      // === EMAILJS CONFIGURATION ===
+      const EMAILJS_PUBLIC_KEY = "9ZOM6Jjf8qWYbZjQE";
+      const EMAILJS_SERVICE_ID = "service_c1dakwh";
+      const EMAILJS_TEMPLATE_ID = "template_3o0q6a9";
+
       const WEB3FORMS_KEY = "05318c3a-5a8a-4f5d-b259-a244665acaf8";
       const ASTROLOGER_PASSCODE = "nikita2026";
       const DEFAULT_UPI_ID = "9833801919@mbkns";
       const DEFAULT_PAYHIP_URL = "https://payhip.com/b/fmhKj";
+      const DEFAULT_PAYPAL_EMAIL = "aishwaryagharat@gmail.com";
 
       const firebaseConfig = {
         apiKey: "AIzaSyC_hOZw707G-PdrK0A1aFqspyJu50LdTe4",
@@ -364,6 +554,10 @@
         console.error("Firebase init error:", err);
       }
 
+      if (window.emailjs) {
+        emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY });
+      }
+
       function playChime() {
         try {
           const ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -381,7 +575,137 @@
         } catch (_) {}
       }
 
-      // 1. Main Tab Navigation
+      function setAstrologerPresence(isOnline, viewingRoomId) {
+        if (!db) return;
+        db.collection("presence").doc("nikita").set({
+          online: isOnline,
+          viewingRoomId: viewingRoomId || null,
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }, { merge: true }).catch(() => {});
+      }
+
+      window.addEventListener("beforeunload", () => {
+        if (isAstrologer) setAstrologerPresence(false, null);
+      });
+
+      function buildPaypalCheckoutUrl(paypalInfo) {
+        const val = (paypalInfo || DEFAULT_PAYPAL_EMAIL).trim();
+        if (val.startsWith("http")) return val;
+        if (val.includes("@")) {
+          return `https://www.paypal.com/cgi-bin/webscr?cmd=_xclick&business=${encodeURIComponent(val)}&currency_code=USD`;
+        }
+        return `https://www.paypal.com/paypalme/${val}`;
+      }
+
+      // 1. Live Real-Time Current Transits Calculator (Auto-Updates Daily via Astronomy Engine)
+      function renderLiveTransits() {
+        const now = new Date();
+        const dateLabel = now.toLocaleDateString("en-IN", {
+          weekday: "short", day: "numeric", month: "short", year: "numeric"
+        });
+        const homeDateEl = document.getElementById("liveTransitDateLabel");
+        const fullDateEl = document.getElementById("fullTransitTimestamp");
+        if (homeDateEl) homeDateEl.textContent = `Live Sky Today • ${dateLabel}`;
+        if (fullDateEl) fullDateEl.textContent = `Live Astronomical Transits • Updated ${now.toLocaleString()}`;
+
+        const SIGNS = [
+          "Aries (Mesha)", "Taurus (Vrishabha)", "Gemini (Mithuna)", "Cancer (Karka)",
+          "Leo (Simha)", "Virgo (Kanya)", "Libra (Tula)", "Scorpio (Vrishchika)",
+          "Sagittarius (Dhanu)", "Capricorn (Makara)", "Aquarius (Kumbha)", "Pisces (Meena)"
+        ];
+        const WESTERN_SIGNS = [
+          "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
+          "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces"
+        ];
+        const NAKSHATRAS = [
+          "Ashwini", "Bharani", "Krittika", "Rohini", "Mrigashira", "Ardra",
+          "Punarvasu", "Pushya", "Ashlesha", "Magha", "Purva Phalguni", "Uttara Phalguni",
+          "Hasta", "Chitra", "Swati", "Vishakha", "Anuradha", "Jyeshtha",
+          "Mula", "Purva Ashadha", "Uttara Ashadha", "Shravana", "Dhanishta", "Shatabhisha",
+          "Purva Bhadrapada", "Uttara Bhadrapada", "Revati"
+        ];
+
+        const yearDecimal = now.getUTCFullYear() + (now.getUTCMonth() / 12) + (now.getUTCDate() / 365.25);
+        const ayanamsa = 23.85 + (yearDecimal - 2000) * 0.013968;
+
+        function norm360(deg) {
+          return ((deg % 360) + 360) % 360;
+        }
+
+        function getBodyLon(bodyName, dateObj) {
+          if (bodyName === "Rahu" || bodyName === "Ketu") {
+            const jd = (dateObj.getTime() / 86400000) + 2440587.5;
+            const d = jd - 2451545.0;
+            const rahuTrop = norm360(125.04452 - 0.0529537648 * d);
+            return bodyName === "Rahu" ? rahuTrop : norm360(rahuTrop + 180);
+          }
+          if (!window.Astronomy) return 0;
+          const vec = Astronomy.GeoVector(bodyName, dateObj, true);
+          const ecl = Astronomy.Ecliptic(vec);
+          return norm360(ecl.elon);
+        }
+
+        const tomorrow = new Date(now.getTime() + 86400000);
+        const bodies = ["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn", "Rahu", "Ketu"];
+        const rows = bodies.map((name) => {
+          const tropToday = getBodyLon(name, now);
+          const tropTomorrow = getBodyLon(name, tomorrow);
+          let diff = tropTomorrow - tropToday;
+          if (diff < -180) diff += 360;
+          if (diff > 180) diff -= 360;
+          const isRetro = name === "Rahu" || name === "Ketu" ? true : diff < 0;
+
+          const sidereal = norm360(tropToday - ayanamsa);
+          const vedicSignIdx = Math.floor(sidereal / 30);
+          const vedicDeg = (sidereal % 30).toFixed(1);
+
+          const westSignIdx = Math.floor(tropToday / 30);
+          const westDeg = (tropToday % 30).toFixed(1);
+
+          const nakSpan = 360 / 27;
+          const nakIdx = Math.floor(sidereal / nakSpan);
+          const pada = Math.floor((sidereal % nakSpan) / (nakSpan / 4)) + 1;
+
+          return {
+            name,
+            vedicLabel: `${SIGNS[vedicSignIdx]} ${vedicDeg}°`,
+            nakLabel: `${NAKSHATRAS[nakIdx]} (P${pada})`,
+            westLabel: `${WESTERN_SIGNS[westSignIdx]} ${westDeg}°`,
+            isRetro
+          };
+        });
+
+        const homeGrid = document.getElementById("homeLiveTransitsGrid");
+        if (homeGrid) {
+          const highlightPlanets = ["Sun", "Moon", "Jupiter", "Saturn", "Rahu", "Ketu"];
+          homeGrid.innerHTML = rows
+            .filter(r => highlightPlanets.includes(r.name))
+            .map(r => `
+              <div class="transit-pill">
+                <strong style="color:#f4d984;">${r.name}${r.isRetro ? " (R)" : ""}</strong><br/>
+                <span>Vedic: ${r.vedicLabel}</span><br/>
+                <small class="muted-text">Western: ${r.westLabel}</small>
+              </div>
+            `).join("");
+        }
+
+        const fullTbody = document.getElementById("liveTransitsTableBody");
+        if (fullTbody) {
+          fullTbody.innerHTML = rows.map(r => `
+            <tr>
+              <td><strong>${r.name}</strong></td>
+              <td>${r.vedicLabel}</td>
+              <td>${r.nakLabel}</td>
+              <td>${r.westLabel}</td>
+              <td>${r.isRetro ? '<span style="color:#f4d984;">Retrograde (R)</span>' : "Direct"}</td>
+            </tr>
+          `).join("");
+        }
+      }
+
+      renderLiveTransits();
+
+      // 2. Main Tab Navigation & Jump Buttons
       const tabBtns = document.querySelectorAll(".tab-btn");
       const tabPanels = document.querySelectorAll(".tab-panel");
       function switchTab(targetId) {
@@ -390,8 +714,29 @@
       }
       tabBtns.forEach(btn => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
       document.getElementById("goToChatFromAboutBtn").addEventListener("click", () => switchTab("chatTab"));
+      document.querySelectorAll(".jump-tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => switchTab(btn.dataset.target));
+      });
 
-      // 2. Client Sign Up / Sign In Tab Switcher
+      document.querySelectorAll(".remedy-inquire-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const remedyTopic = btn.dataset.remedy;
+          switchTab("chatTab");
+          const chatInput = document.getElementById("chatInput");
+          if (chatInput) {
+            chatInput.value = `Hi Nikita, I would like guidance on ${remedyTopic}.`;
+          }
+          if (!currentClient && !isAstrologer) {
+            document.getElementById("authStatusMsg").style.color = "#f4d984";
+            document.getElementById("authStatusMsg").textContent = `Sign up or sign in below to ask Nikita about ${remedyTopic}.`;
+            document.getElementById("signUpName").focus();
+          } else {
+            chatInput.focus();
+          }
+        });
+      });
+
+      // 3. Client Sign Up / Sign In Tab Switcher
       const tabSignUpBtn = document.getElementById("tabSignUpBtn");
       const tabSignInBtn = document.getElementById("tabSignInBtn");
       const clientSignUpForm = document.getElementById("clientSignUpForm");
@@ -403,7 +748,7 @@
         tabSignInBtn.className = "btn-secondary";
         clientSignUpForm.classList.remove("hidden");
         clientSignInForm.classList.add("hidden");
-        authStatusMsg.textContent = "Create a new private consultation room with your Name, Email/Phone & 4-Digit PIN.";
+        authStatusMsg.textContent = "Create a new private consultation room with your Name, Email Address & 4-Digit PIN.";
       });
 
       tabSignInBtn.addEventListener("click", () => {
@@ -414,7 +759,7 @@
         authStatusMsg.textContent = "Sign in with your registered Email/Phone & PIN to open your saved chat history.";
       });
 
-      // 3. Session & UI State
+      // 4. Session & UI State
       let isAstrologer = sessionStorage.getItem("nikita_astro_auth") === "true";
       let currentClient = null;
       try {
@@ -438,6 +783,7 @@
 
       function syncUIState() {
         if (isAstrologer) {
+          setAstrologerPresence(true, activeRoomId);
           astrologerAdminBar.classList.remove("hidden");
           clientAuthPanel.classList.add("hidden");
           clientLogoutBtn.classList.add("hidden");
@@ -479,7 +825,7 @@
         }
       }
 
-      // 4. New Client Sign Up Submit
+      // 5. New Client Sign Up Submit
       clientSignUpForm.addEventListener("submit", async (e) => {
         e.preventDefault();
         if (!db) {
@@ -531,7 +877,7 @@
         }
       });
 
-      // 5. Returning Client Sign In Submit
+      // 6. Returning Client Sign In Submit
       clientSignInForm.addEventListener("submit", async (e) => {
         e.preventDefault();
         if (!db) {
@@ -578,7 +924,7 @@
         }
       });
 
-      // 6. Client Log Out / Switch User
+      // 7. Client Log Out / Switch User
       clientLogoutBtn.addEventListener("click", () => {
         if (unsubscribeMessages) {
           unsubscribeMessages();
@@ -591,7 +937,7 @@
         syncUIState();
       });
 
-      // 7. Astrologer Login & Admin Controls
+      // 8. Astrologer Login & Admin Controls
       document.getElementById("astroLoginToggleBtn").addEventListener("click", () => {
         if (isAstrologer) {
           astrologerAdminBar.classList.toggle("hidden");
@@ -611,6 +957,7 @@
         if (pw === ASTROLOGER_PASSCODE) {
           isAstrologer = true;
           sessionStorage.setItem("nikita_astro_auth", "true");
+          setAstrologerPresence(true, activeRoomId);
           document.getElementById("astroPasswordInput").value = "";
           document.getElementById("astroLoginError").textContent = "";
           astroLoginModal.classList.add("hidden");
@@ -622,6 +969,7 @@
 
       document.getElementById("astroLogoutBtn").addEventListener("click", () => {
         isAstrologer = false;
+        setAstrologerPresence(false, null);
         activeRoomId = currentClient ? currentClient.roomId : null;
         sessionStorage.removeItem("nikita_astro_auth");
         syncUIState();
@@ -660,6 +1008,7 @@
             btn.textContent = `${labelName}${handleTag} • ${r.status || "Saved"}`;
             btn.addEventListener("click", () => {
               activeRoomId = r.id;
+              setAstrologerPresence(true, r.id);
               activeChatArea.classList.remove("hidden");
               subscribeToRoom(activeRoomId);
               listenToAllRooms();
@@ -675,7 +1024,7 @@
         });
       }
 
-      // 8. Astrologer Payment Request Composer
+      // 9. Astrologer Payment Request Composer
       openPayChatBtn.addEventListener("click", () => {
         if (isAstrologer) {
           astrologerAdminBar.classList.remove("hidden");
@@ -705,7 +1054,7 @@
         const amount = document.getElementById("reqAmountInput").value.trim();
         const service = document.getElementById("reqServiceInput").value.trim();
         const payhipUrl = document.getElementById("reqPayhipInput").value.trim() || DEFAULT_PAYHIP_URL;
-        const paypalInput = document.getElementById("reqPaypalInput").value.trim();
+        const paypalInput = document.getElementById("reqPaypalInput").value.trim() || DEFAULT_PAYPAL_EMAIL;
 
         try {
           const roomRef = db.collection("consultations").doc(activeRoomId);
@@ -724,11 +1073,12 @@
               service,
               upiId: DEFAULT_UPI_ID,
               payhipUrl,
-              paypalInfo: paypalInput || null
+              paypalInfo: paypalInput
             },
             createdAt: firebase.firestore.FieldValue.serverTimestamp()
           });
 
+          notifyClientByEmail(activeRoomId, `Payment Request (${amount}) for ${service}`);
           document.getElementById("reqAmountInput").value = "";
           document.getElementById("reqServiceInput").value = "";
           switchTab("chatTab");
@@ -737,7 +1087,7 @@
         }
       });
 
-      // 9. Client Payment Modal
+      // 10. Client Payment Modal
       const paymentModal = document.getElementById("paymentModal");
       const bookingMetaField = document.getElementById("bookingMetaField");
       const modalContextNote = document.getElementById("modalContextNote");
@@ -752,13 +1102,10 @@
         if (context.payhipUrl) {
           document.getElementById("modalPayhipLink").href = context.payhipUrl;
         }
-        if (context.paypalInfo) {
-          const ppLink = document.getElementById("modalPaypalLink");
-          ppLink.classList.remove("hidden");
-          ppLink.href = context.paypalInfo.startsWith("http")
-            ? context.paypalInfo
-            : `https://www.paypal.com/paypalme/${context.paypalInfo}`;
-        }
+        const ppLink = document.getElementById("modalPaypalLink");
+        ppLink.classList.remove("hidden");
+        ppLink.href = buildPaypalCheckoutUrl(context.paypalInfo || DEFAULT_PAYPAL_EMAIL);
+
         paymentModal.classList.remove("hidden");
       }
 
@@ -789,7 +1136,7 @@
         }
       });
 
-      // 10. Live Chat Feed Listener
+      // 11. Live Chat Feed Listener
       const chatFeed = document.getElementById("chatMessages");
 
       function subscribeToRoom(roomId) {
@@ -814,15 +1161,17 @@
 
                 if (m.paymentRequest) {
                   const pr = m.paymentRequest;
+                  const ppUrl = buildPaypalCheckoutUrl(pr.paypalInfo || DEFAULT_PAYPAL_EMAIL);
                   div.innerHTML = `
                     <div style="border:1px solid #d4af37; border-radius:10px; padding:12px; background:rgba(212,175,55,0.08);">
                       <span class="brand-eyebrow">Consultation Payment Request</span>
                       <strong style="display:block; font-size:1.05rem; color:#f4d984; margin:4px 0;">${pr.service} — ${pr.amount}</strong>
-                      <p style="margin:6px 0; font-size:0.86rem;"><strong>UPI ID:</strong> <code>${pr.upiId}</code></p>
+                      <p style="margin:6px 0; font-size:0.86rem;"><strong>UPI ID:</strong> <code>${pr.upiId}</code> • <strong>PayPal:</strong> <code>${pr.paypalInfo || DEFAULT_PAYPAL_EMAIL}</code></p>
                       <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">
                         <button type="button" class="btn-secondary copy-pr-upi" data-upi="${pr.upiId}" style="padding:6px 10px; font-size:0.8rem;">Copy UPI</button>
                         <a href="${pr.payhipUrl}" target="_blank" rel="noopener" class="btn-secondary" style="padding:6px 10px; font-size:0.8rem; text-decoration:none;">Pay via Payhip</a>
-                        ${pr.paypalInfo ? `<span style="font-size:0.8rem; color:#f4d984; align-self:center;">PayPal: ${pr.paypalInfo}</span>` : ""}
+                        <a href="${ppUrl}" target="_blank" rel="noopener" class="btn-secondary" style="padding:6px 10px; font-size:0.8rem; text-decoration:none;">Pay via PayPal</a>
+                        <button type="button" class="btn-secondary copy-pr-paypal" style="padding:6px 10px; font-size:0.8rem;">Copy PayPal</button>
                         <button type="button" class="btn-gold confirm-pr-btn" style="padding:6px 12px; font-size:0.8rem;">Submit Payment Proof</button>
                       </div>
                     </div>
@@ -834,13 +1183,20 @@
                       ev.target.textContent = "UPI Copied!";
                     });
                   }
+                  const copyPpBtn = div.querySelector(".copy-pr-paypal");
+                  if (copyPpBtn) {
+                    copyPpBtn.addEventListener("click", (ev) => {
+                      navigator.clipboard.writeText(pr.paypalInfo || DEFAULT_PAYPAL_EMAIL);
+                      ev.target.textContent = "PayPal Copied!";
+                    });
+                  }
                   const confirmBtn = div.querySelector(".confirm-pr-btn");
                   if (confirmBtn) {
                     confirmBtn.addEventListener("click", () => {
                       openConsultationModal({
                         chartSummary: `${pr.service} (${pr.amount})`,
                         payhipUrl: pr.payhipUrl,
-                        paypalInfo: pr.paypalInfo
+                        paypalInfo: pr.paypalInfo || DEFAULT_PAYPAL_EMAIL
                       });
                     });
                   }
@@ -872,6 +1228,39 @@
 
       syncUIState();
 
+      // Real-time Astrologer Online Presence Listener for Clients
+      if (db) {
+        let wasAstroOnline = false;
+        db.collection("presence").doc("nikita").onSnapshot((snap) => {
+          if (isAstrologer) return;
+          const data = snap.exists ? snap.data() : {};
+          const onlineNow = Boolean(data.online);
+          const viewingThisRoom = onlineNow && activeRoomId && data.viewingRoomId === activeRoomId;
+          const statusLabel = document.getElementById("chatRoomLabel");
+
+          if (onlineNow) {
+            statusLabel.innerHTML = viewingThisRoom
+              ? `<span style="color:#4ade80; font-weight:600;">● Nikita is in your room now</span>`
+              : `<span style="color:#4ade80; font-weight:600;">● Nikita is Online Now</span>`;
+
+            if (!wasAstroOnline) {
+              playChime();
+              if (activeRoomId) {
+                const notice = document.createElement("div");
+                notice.className = "msg msg-astro";
+                notice.style.borderLeft = "3px solid #4ade80";
+                notice.textContent = "🟢 Nikita (Astrologer) has just come online at the consultation desk.";
+                chatFeed.appendChild(notice);
+                chatFeed.scrollTop = chatFeed.scrollHeight;
+              }
+            }
+          } else if (activeRoomId) {
+            statusLabel.textContent = `Private Room: ${activeRoomId.replace("user_", "")} • Nikita notified by email`;
+          }
+          wasAstroOnline = onlineNow;
+        });
+      }
+
       async function notifyNewCustomerEntered(clientName, contactHandle, firstMessage, roomId) {
         const alertKey = `alerted_${roomId}`;
         if (sessionStorage.getItem(alertKey)) return;
@@ -897,7 +1286,28 @@
         }
       }
 
-      // 11. Camera / Image Attachment & Compression
+      // Automated Client Email Notification via EmailJS
+      async function notifyClientByEmail(roomId, messageText) {
+        if (!window.emailjs || !db) return;
+        try {
+          const snap = await db.collection("consultations").doc(roomId).get();
+          if (!snap.exists) return;
+          const data = snap.data();
+          const contact = (data.contactHandle || "").trim();
+          if (!contact.includes("@")) return;
+
+          await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+            to_email: contact,
+            to_name: data.clientName || "Client",
+            message_preview: messageText.slice(0, 140),
+            desk_link: window.location.origin
+          });
+        } catch (err) {
+          console.warn("Client email notification skipped:", err);
+        }
+      }
+
+      // 12. Camera / Image Attachment & Compression
       let pendingImageData = null;
       const imagePreviewBar = document.getElementById("imagePreviewBar");
       const imagePreviewThumb = document.getElementById("imagePreviewThumb");
@@ -944,7 +1354,7 @@
         reader.readAsDataURL(file);
       });
 
-      // 12. Send Chat Message / Image
+      // 13. Send Chat Message / Image
       document.getElementById("chatForm").addEventListener("submit", async (e) => {
         e.preventDefault();
         if (!activeRoomId) {
@@ -981,7 +1391,9 @@
             createdAt: firebase.firestore.FieldValue.serverTimestamp()
           });
 
-          if (!isAstrologer && currentClient) {
+          if (isAstrologer) {
+            notifyClientByEmail(activeRoomId, text || "Sent a chart image");
+          } else if (currentClient) {
             notifyNewCustomerEntered(currentClient.name, currentClient.handle, text || "(Attached Chart Image)", activeRoomId);
           }
         } catch (err) {
@@ -989,7 +1401,7 @@
         }
       });
 
-      // 13. Natal Chart & Tarot Handlers (Loaded Dynamically on Demand)
+      // 14. Natal Chart & Tarot Handlers
       let latestChartSummary = "";
       async function resolveCityData(city) {
         const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1`);
