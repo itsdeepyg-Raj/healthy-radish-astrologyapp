@@ -877,7 +877,7 @@
         }
       });
 
-      // 6. Returning Client Sign In Submit
+      // 6. Returning Client Sign In Submit (Syncs contactHandle onto existing rooms too)
       clientSignInForm.addEventListener("submit", async (e) => {
         e.preventDefault();
         if (!db) {
@@ -910,6 +910,7 @@
 
           const resolvedName = data.clientName || handleVal;
           await roomRef.set({
+            contactHandle: handleVal,
             status: "Online",
             updatedAt: firebase.firestore.FieldValue.serverTimestamp()
           }, { merge: true });
@@ -1286,24 +1287,40 @@
         }
       }
 
-      // Automated Client Email Notification via EmailJS
+      // Automated Client Email Notification via EmailJS (with visible status feedback)
       async function notifyClientByEmail(roomId, messageText) {
-        if (!window.emailjs || !db) return;
+        const statusEl = document.getElementById("chatRoomLabel");
+        if (!window.emailjs) {
+          alert("EmailJS script was blocked by your browser or ad-blocker.");
+          return;
+        }
+        if (!db) return;
         try {
           const snap = await db.collection("consultations").doc(roomId).get();
           if (!snap.exists) return;
           const data = snap.data();
           const contact = (data.contactHandle || "").trim();
-          if (!contact.includes("@")) return;
+          if (!contact.includes("@")) {
+            statusEl.textContent = `Reply saved (no email address on file for ${data.clientName || "client"})`;
+            return;
+          }
 
-          await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
-            to_email: contact,
-            to_name: data.clientName || "Client",
-            message_preview: messageText.slice(0, 140),
-            desk_link: window.location.origin
-          });
+          statusEl.textContent = `Sending email ping to ${contact}...`;
+          await emailjs.send(
+            EMAILJS_SERVICE_ID,
+            EMAILJS_TEMPLATE_ID,
+            {
+              to_email: contact,
+              email: contact,
+              to_name: data.clientName || "Client",
+              message_preview: messageText.slice(0, 140),
+              desk_link: window.location.origin
+            },
+            { publicKey: EMAILJS_PUBLIC_KEY }
+          );
+          statusEl.textContent = `✓ Reply & email ping sent to ${contact}`;
         } catch (err) {
-          console.warn("Client email notification skipped:", err);
+          alert("EmailJS error: " + (err.text || err.message || JSON.stringify(err)));
         }
       }
 
